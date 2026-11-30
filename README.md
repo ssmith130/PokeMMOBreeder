@@ -116,14 +116,14 @@ breeds: which parents to pair, what each one holds, which gender to pay for, and
   builds and moves to another device with its own code. Box size is `BOX_COLS`/`BOX_ROWS` in `src/page.html`.
 - **Build center.** A third tab suggests builds you can breed from the Pokémon in your boxes, best first: for each
   species, the hardest goal on a ladder (Atk/SpA and Spe → HP too → 25+ Def and SpD → 4×31 → 5×31 without the unused
-  attacking stat → 6×31) that the planner finds a plan for, using only your Pokémon plus braces and Everstones (buying
-  parents is left to the planner tab: with buying allowed, every species reached 6×31 by buying dozens of 1×31s). Physical, special or defensive comes from the fully evolved Pokémon's Gen 5 base stats, with Huge Power and Pure
+  attacking stat, then 6×31 only for Pokémon that attack both ways, like Lucario) that the planner finds a plan for, using only your Pokémon plus braces and Everstones (buying
+  parents is left to the planner tab: with buying allowed, every species reached 6×31 by buying dozens of 1×31s). Physical, special or defensive follows how the fully evolved Pokémon is really used (the `USE` table in `src/builds.js`, checked against every set in `data/presets.json`; Ninetales is special and defensive, never physical), else its Gen 5 base stats, with Huge Power and Pure
   Power doubling Attack (so Azumarill and Medicham are physical; Open in planner asks for the ability when a Pokémon
   of that line in your boxes has it).
   One card per species line: when a line is built more than one way (physical, special, defensive) and the ways
   reach different goals, the card has a tab for each. When a Pokémon of the line in your boxes has its hidden
   ability, or a Pokémon that can breed with it knows one of its egg moves, the check also tries the build with that
-  ability and with the two egg moves most of your Pokémon know, and the card starts on the best version that works
+  ability and with the two egg moves most of your Pokémon know that suit the role (no Flail on a special attacker), and the card starts on the best version that works
   (all of them together if possible). Ability and Egg move dropdowns pick another; the card shows how likely the
   ability is to pass on. Spore isn't an egg move in the Gen 5 data (Shroomish learns it by level), so a Breloom card
   offers False Swipe instead.
@@ -226,7 +226,7 @@ breeds: which parents to pair, what each one holds, which gender to pay for, and
   from their egg group (Miltank with Tauros).
 - Nidoran and Volbeat/Illumise eggs hatch as either species, decided by the egg's gender. When the Pokémon
   you want only comes in one gender (Vespiquen, Gallade, Nidoking), its final egg gets that gender picked.
-- Gender selection costs $5k for the common gender (or either gender of a 1:1 species), and $10k or $25k for
+- Gender selection costs $5k for the common gender (or either gender of a 1:1 species), and $9k or $21k for
   the rare gender of a 3:1 or 7:1 species.
 - An egg is only alpha when both parents are alpha (with Ditto, an alpha Ditto). Tick Alpha on the goal and the plan uses only your alphas and buys nothing; with a normal goal an alpha can still be a parent. Alpha parents and eggs get the game's red claw mark on plan cards.
 - Manaphy and Phione aren't in PokeMMO, and the Torchic line has no Speed Boost there, so the species list

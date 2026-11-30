@@ -11,6 +11,7 @@
 //  - Nidoran♀/Nidoran♂ and Illumise/Volbeat eggs hatch as either species, decided by the egg's gender
 //  - genderless Pokémon breed with Ditto or with any Pokémon of their own line (Beldum x Metang),
 //    and Ditto can't be bred
+//  - abilities pass by slot, not by name (a hidden-ability Lucario gives Riolu eggs Prankster, dex.abilityAs)
 //  - abilities pass from the mother (or the non-Ditto parent) with a chance; a hidden ability also passes from a
 //    father of the egg's own line, since PokeMMO checks the species for it, not the gender (changelog 15/10/2022:
 //    "species checks used for Hidden Ability breeding"; forum Hidden Ability Breeding Guide: a HA male with a
@@ -91,7 +92,22 @@
       evolveCache.set(s.n, out);
       return out;
     }
-    return { byName, lines, evolveInto, lineOf: (name) => { const s = get(name); return s ? lineName(s) : null; },
+    // Abilities pass by slot, not by name: a Lucario with its hidden ability (Justified) lays Riolu eggs with Riolu's
+    // hidden ability (Prankster), and a Gallade with Steadfast (its first ability) Ralts eggs with Synchronize.
+    // abilityAs says what a Pokémon of the same line with this ability would have as that species, or '' if unknown
+    // (a different line, an ability not in the list, or regular-ability lists of different lengths).
+    function abilityAs(fromName, ability, toName) {
+      const a = get(fromName), b = get(toName);
+      if (!a || !b || !ability || lineName(a) !== lineName(b)) return '';
+      if (ability === a.h) return b.h || '';
+      const k = (a.a || []).indexOf(ability), A = a.a || [], B = b.a || [];
+      if (k < 0 || !B.length) return '';
+      return A.length === B.length ? B[k] : B.length === 1 ? B[0] : B.includes(ability) ? ability : '';
+    }
+    // Whether a Pokémon (species, ability) can pass on the goal's ability: the same ability, or the same slot in
+    // another species of its line.
+    const sameAbility = (fromName, ability, toName, want) => !!want && !!ability && (ability === want || abilityAs(fromName, ability, toName) === want);
+    return { byName, lines, evolveInto, abilityAs, sameAbility, lineOf: (name) => { const s = get(name); return s ? lineName(s) : null; },
       // The costumes a species can wear: the ones made for its line.
       costumesOf: (name) => { const s = get(name); return s ? COSTUMES.filter(([, l]) => l === lineName(s)).map(([c]) => c) : []; },
       incenseOf: (name) => { const s = get(name); return s && INCENSE[s.n] ? INCENSE[s.n][1] : null; },
@@ -134,7 +150,10 @@
         evolve: !p.isDitto && !!s && !!dex.evolveInto(s.n),
         iv: p.ivs.map((v) => (v == null ? 0 : v)),
         natured: !!target.nature && p.nature === target.nature,
-        abil: !!target.ability && p.ability === target.ability,
+        // the goal's ability, or the same slot in an evolution (a hidden-ability Lucario for a Prankster Riolu)
+        abil: !p.isDitto && dex.sameAbility(p.species, p.ability, target.species, target.ability),
+        // has the goal's ability itself, so it can already be the goal (a Justified Lucario isn't a Prankster Riolu)
+        abilTop: !!target.ability && p.ability === target.ability,
         moves: tMoves.length > 0 && tMoves.every((m) => (p.moves || []).includes(m)),
         // wears the goal's costume (only its own line can pass it on)
         cos: !!tCostume && p.costume === tCostume && line === tLine,
@@ -151,7 +170,7 @@
     for (const p of pool) {
       // Only the IVs that meet the goal show in the plan, so the others don't split kinds.
       const ivs = p.iv.map((v, s) => (p.mask & (1 << s) ? v : '')).join(',');
-      const sig = [p.line, p.gender, p.mask, p.natured, p.abil, p.moves, p.cos, p.ot, ivs, p.baby || p.evolve ? p.name : ''].join('|');
+      const sig = [p.line, p.gender, p.mask, p.natured, p.abil, p.abilTop, p.moves, p.cos, p.ot, ivs, p.baby || p.evolve ? p.name : ''].join('|');
       let c = bySig.get(sig);
       if (!c) { c = { ...p, members: [], shift: BigInt(kinds.length * 7) }; c.bit = 1n << c.shift; bySig.set(sig, c); kinds.push(c); }
       c.members.push(p);
@@ -199,9 +218,17 @@
     // boxes run out of search work).
     const protect = !!opts.protect, costFirst = opts.mode === 'cost' || protect;
     const total = (r) => r.cost + (protect ? r.worth || 0 : 0);
+    // opts.ditto ("Use mostly Dittos"): of the plans with the fewest breeds (with lowest cost: of the cheapest),
+    // the one with the fewest partners that aren't a Ditto wins, even when its Dittos cost more. nd counts those
+    // partners. A Ditto partner lets the other parent be either gender, so the breed for that parent needs no
+    // gender pick, and your own males stay free. It never adds a breed: Ditto can't pass on the species, egg
+    // moves, the ability, a costume or your OT, so the breeds that need those still pair the real Pokémon.
+    const dittoPref = !!opts.ditto;
+    const ndOf = (r) => r.nd || 0;
+    const nd = dittoPref ? (a, b) => ndOf(a) - ndOf(b) : () => 0;
     const better = costFirst
-      ? (a, b) => (total(a) - total(b)) || (a.breeds - b.breeds) || (a.value - b.value)
-      : (a, b) => (a.breeds - b.breeds) || (a.cost - b.cost) || (a.value - b.value);
+      ? (a, b) => (total(a) - total(b)) || (a.breeds - b.breeds) || nd(a, b) || (a.value - b.value)
+      : (a, b) => (a.breeds - b.breeds) || nd(a, b) || (a.cost - b.cost) || (a.value - b.value);
     function pick(a, b) { if (!a) return b; if (!b) return a; return better(b, a) < 0 ? b : a; }
 
     // A requirement: which line(s), which gender, which stats, nature/ability/egg moves.
@@ -330,7 +357,7 @@
         if (req.gender !== 'A' && p.gender !== req.gender) continue;
         if ((p.mask & req.need) !== req.need) continue;
         if (req.nat && !p.natured) continue;
-        if (req.abil && !p.abil) continue;
+        if (req.abil && !(req.top ? p.abilTop : p.abil)) continue;
         if (req.mv && !p.moves) continue;
         if (req.cos && !p.cos) continue;
         if (req.ot && !p.ot) continue;
@@ -445,6 +472,7 @@
               for (let s = 0; s < 6; s++) iv.push(s === bA ? a.iv[s] : s === bB ? b.iv[s] : Math.min(a.iv[s], b.iv[s]));
               const res = {
                 breeds: a.breeds + b.breeds + 1, cost: a.cost + b.cost + stepCost, worth: (a.worth || 0) + (b.worth || 0), value: a.value + b.value,
+                nd: ndOf(a) + ndOf(b) + (pairing === 'ditto' ? 0 : 1),
                 used: a.used + b.used, chance: a.chance * (b.chance == null ? 1 : b.chance) * (req.abil ? abilityChance : 1), iv,
                 node: { t: 'breed', line: m, gender: req.gender, pairing, a, b, bA, bB, holder,
                   stepCost, gCost, nat: req.nat, abil: req.abil, mv: req.mv, cos: !!req.cos, ot: !!req.ot,
@@ -459,7 +487,8 @@
               // nothing can beat the unlimited pass, so stop once the plan matches it
               if (bound && better(best, bound) <= 0) break search;
               const lb = sum(lbA || a, lbB || b, stepCost);
-              if (relaxed || order === 1 || (res.breeds === lb.breeds && res.cost === lb.cost)) break;
+              if (relaxed || order === 1 || (res.breeds === lb.breeds && res.cost === lb.cost
+                && (!dittoPref || res.nd === ndOf(lbA || a) + ndOf(lbB || b) + (pairing === 'ditto' ? 0 : 1)))) break;
             }
           }
         }

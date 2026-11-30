@@ -12,7 +12,7 @@
   const ROLE_LABEL = { phys: 'Physical attacker', spec: 'Special attacker', wall: 'Defensive' };
   // Bump when the suggestions change for the same box (rules, ladders, the work cap), so answers the
   // page remembered from an older version are checked again.
-  const VERSION = 13;
+  const VERSION = 15;
   // How much searching each check gets: a fixed amount of work rather than a time limit, so the same box
   // gives the same answer on every computer and every run. The clock is only there to stop a runaway check.
   // Two depths. The quick one (the default) keeps a scan of 4 full boxes around half a minute: QUICK_WORK per
@@ -30,6 +30,48 @@
     for (const a of [...(s.a || []), s.h]) if (ABILITY_BOOST[a]) { b[ABILITY_BOOST[a][0]] *= ABILITY_BOOST[a][1]; return [b, a]; }
     return [b, ''];
   }
+
+  // What each fully evolved Pokémon is really bred for, where its base stats alone would guess wrong: close
+  // Attack and Sp. Atk (Ninetales is a special attacker and sun setter, never a physical one), or a defensive
+  // Pokémon whose stats don't look like a wall's (Ferrothorn, Amoonguss, Gastrodon). Picked from how each one
+  // is used in PokeMMO's Showdown tiers (the same StratDex as data/presets.json; every set there fits its role
+  // here, test/builds.test.js checks). Species not listed go by their stats (rolesOf).
+  const USE = {
+    Blastoise: 'wall spec', Raichu: 'spec', Nidoqueen: 'spec wall', Nidoking: 'spec', Ninetales: 'spec wall', Wigglytuff: 'spec',
+    Persian: 'phys', Arcanine: 'phys', Poliwrath: 'phys', Politoed: 'spec wall', Victreebel: 'spec', Dewgong: 'wall',
+    Hypno: 'wall', Lickilicky: 'phys wall', Weezing: 'wall', Tangrowth: 'wall', Kingdra: 'spec phys', Lapras: 'spec',
+    Meganium: 'wall', Jumpluff: 'phys', Wobbuffet: 'wall', Dunsparce: 'phys', Shuckle: 'wall', Octillery: 'spec',
+    Smeargle: 'phys', Blaziken: 'phys', Shiftry: 'phys', Exploud: 'spec', Volbeat: 'wall', Illumise: 'wall', Swalot: 'wall',
+    Wailord: 'spec', Camerupt: 'spec', Torkoal: 'wall spec', Spinda: 'phys', Cacturne: 'phys', Altaria: 'phys wall',
+    Whiscash: 'phys', Claydol: 'wall', Cradily: 'wall', Castform: 'spec', Tropius: 'wall', Glalie: 'phys', Froslass: 'spec',
+    Huntail: 'phys', Gorebyss: 'spec', Bastiodon: 'wall', Vespiquen: 'wall', Pachirisu: 'wall', Gastrodon: 'wall',
+    Spiritomb: 'wall', Carnivine: 'phys', Lumineon: 'spec', Serperior: 'spec', Liepard: 'phys', Simisear: 'spec',
+    Simipour: 'spec', Audino: 'wall', Seismitoad: 'spec', Swanna: 'spec', Emolga: 'spec', Amoonguss: 'wall',
+    Clefable: 'wall spec', Tentacruel: 'wall', Slowbro: 'wall', Slowking: 'wall spec', Cloyster: 'phys', Blissey: 'wall',
+    Vaporeon: 'wall', Jolteon: 'spec', Flareon: 'phys', Espeon: 'spec', Umbreon: 'wall', Leafeon: 'phys', Glaceon: 'spec',
+    Snorlax: 'phys wall', Ledian: 'wall', Quagsire: 'wall', Forretress: 'wall', Gliscor: 'wall phys', Corsola: 'wall',
+    Delibird: 'phys', Mantine: 'wall', Skarmory: 'wall', Miltank: 'wall', Swampert: 'wall phys', Beautifly: 'spec',
+    Dustox: 'wall', Probopass: 'wall', Sableye: 'wall', Milotic: 'wall spec', Luvdisc: 'spec', Mothim: 'spec',
+    Wormadam: 'spec', Bronzong: 'wall phys', Hippowdon: 'wall', Musharna: 'wall', Cofagrigus: 'wall', Jellicent: 'wall',
+    Alomomola: 'wall', Ferrothorn: 'wall', Mandibuzz: 'wall', Zebstrika: 'spec', Dusknoir: 'wall phys', Throh: 'wall',
+    Whimsicott: 'spec wall', Xatu: 'spec wall', Togekiss: 'spec wall', Lanturn: 'spec wall', Pelipper: 'wall spec',
+    Garchomp: 'phys wall', Excadrill: 'phys wall', Donphan: 'phys wall', Salamence: 'phys spec', Starmie: 'spec wall',
+    Reuniclus: 'spec wall', Rotom: 'spec wall', Steelix: 'wall phys', Aggron: 'phys wall',
+  };
+  const SPECIAL_WALLS = new Set(['Weezing', 'Amoonguss', 'Sableye', 'Volbeat', 'Audino', 'Dustox', 'Umbreon', 'Alomomola', 'Swalot',
+    'Hypno', 'Dewgong', 'Wobbuffet', 'Spiritomb']);
+  // Egg moves that only make sense for one kind of attacker (Flail on a special Ninetales doesn't). Status moves,
+  // Rapid Spin and fixed-damage moves (Mirror Coat, Metal Burst, Final Gambit, Sonic Boom) suit any role.
+  const PHYS_MOVES = new Set(('Aqua Jet|Astonish|Bite|Bullet Punch|Chip Away|Constrict|Cross Chop|Crush Claw|Dizzy Punch|Double Kick|'
+    + 'Double Slap|Dragon Rush|Drill Peck|Extreme Speed|Feint|Flail|Flame Wheel|Force Palm|Fury Attack|Fury Swipes|Hammer Arm|'
+    + 'Head Smash|Heart Stamp|High Jump Kick|Horn Attack|Ice Shard|Icicle Crash|Karate Chop|Lick|Mach Punch|Magnitude|Meteor Mash|'
+    + 'Peck|Poison Sting|Present|Punishment|Pursuit|Quick Attack|Razor Leaf|Rock Throw|Rolling Kick|Sacred Sword|Shadow Sneak|'
+    + 'Sky Uppercut|Slam|Slash|Smelling Salts|Spark|Stomp|Thrash|Twineedle|Vine Whip|Vital Throw|Volt Tackle|Wake-Up Slap|'
+    + 'Wing Attack|Wood Hammer|Wrap').toLowerCase().split('|'));
+  const SPEC_MOVES = new Set(('Acid|Aurora Beam|Clear Smog|Confusion|Extrasensory|Flame Burst|Gust|Inferno|Mud Bomb|Octazooka|'
+    + 'Powder Snow|Sludge|Smog|Spit Up|Synchronoise|Trump Card|Water Spout|Wring Out').toLowerCase().split('|'));
+  // Whether an egg move is worth breeding into a build for this role: a wall can use any of them.
+  const moveFits = (role, mv) => role === 'wall' || !(role === 'phys' ? SPEC_MOVES : PHYS_MOVES).has(String(mv).toLowerCase());
 
   // The line's last stages: the members with the highest base stat total (Eevee has seven).
   function finals(dex, line) {
@@ -49,8 +91,11 @@
         roles.get(r).push(s.n);
         if (ability && r === 'phys') roles.get(r).ability = ability;
       };
-      // Every line gets the ladder of its better attacking stat (both when they're close). Walls, with a
-      // defence well above either attacking stat (Blissey, Skarmory, Steelix), get a defensive one too.
+      // The ones listed in USE go by how they're really used. The rest get the ladder of their better
+      // attacking stat (both when they're close), and walls, with a defence well above either attacking stat,
+      // a defensive one too. Huge Power and Pure Power make an attacker physical whatever USE says.
+      // (USE lists the main role first, which is the card's first tab and where its recommended natures start)
+      if (USE[s.n] && !ability) { roles.byUse = true; for (const r of USE[s.n].split(' ')) add(r); continue; }
       if (atk >= spa * 0.9) add('phys');
       if (spa >= atk * 0.9) add('spec');
       if (Math.max(b[DEF], b[SPD]) >= 1.6 * Math.max(atk, spa)) add('wall');
@@ -60,15 +105,22 @@
   const ivs = (pairs) => { const a = [null, null, null, null, null, null]; for (const [s, v] of pairs) a[s] = v; return a; };
   // The rungs for one role, easiest first. Each one needs everything the one before it needs.
   function ladder(dex, line, role) {
-    const f = finals(dex, line)[0], b = f ? boosted(f)[0] : [1, 1, 1, 1, 1, 1];
+    // the stats of the species this role is for (Umbreon's for an Eevee wall, not Vaporeon's)
+    const roles = rolesOf(dex, line), own = (roles.get(role) || [])[0], f = (own && dex.byName.get(own.toLowerCase())) || finals(dex, line)[0];
+    const b = f ? boosted(f)[0] : [1, 1, 1, 1, 1, 1];
     const bulk = b[DEF] >= b[SPD] ? DEF : SPD, other = bulk === DEF ? SPD : DEF;
+    // 6×31 only for a Pokémon that attacks both ways (Lucario, Infernape): for anything else the sixth 31 is
+    // an attacking stat it never uses (a 31 Atk on a special Ninetales).
+    const mixed = !!f && ['phys', 'spec'].every((r) => (roles.get(r) || []).includes(f.n));
+    const six = mixed ? [{ label: '6×31', ivs: [31, 31, 31, 31, 31, 31] }] : [];
     if (role === 'wall') {
+      const keep = f && wallKeepsAtk(f.n, b, roles) ? ATK : SPA;
       return [
         { label: `HP and ${LABEL[bulk]}`, ivs: ivs([[HP, 31], [bulk, 31]]) },
         { label: 'HP, Def and SpD', ivs: ivs([[HP, 31], [DEF, 31], [SPD, 31]]) },
         { label: '4×31, no attacking stats', ivs: ivs([[HP, 31], [DEF, 31], [SPD, 31], [SPE, 31]]) },
-        { label: `5×31, no ${b[ATK] >= b[SPA] ? 'SpA' : 'Atk'}`, ivs: ivs([[HP, 31], [b[ATK] >= b[SPA] ? ATK : SPA, 31], [DEF, 31], [SPD, 31], [SPE, 31]]) },
-        { label: '6×31', ivs: [31, 31, 31, 31, 31, 31] },
+        { label: `5×31, no ${keep === ATK ? 'SpA' : 'Atk'}`, ivs: ivs([[HP, 31], [keep, 31], [DEF, 31], [SPD, 31], [SPE, 31]]) },
+        ...six,
       ];
     }
     const a = role === 'phys' ? ATK : SPA, off = role === 'phys' ? SPA : ATK;
@@ -78,8 +130,16 @@
       { label: `HP, ${LABEL[a]} and Spe, 25+ Def and SpD`, ivs: ivs([[HP, 31], [a, 31], [SPE, 31], [DEF, 25], [SPD, 25]]) },
       { label: `4×31 with ${LABEL[bulk]}, 25+ ${LABEL[other]}`, ivs: ivs([[HP, 31], [a, 31], [SPE, 31], [bulk, 31], [other, 25]]) },
       { label: `5×31, no ${LABEL[off]}`, ivs: ivs([[HP, 31], [a, 31], [DEF, 31], [SPD, 31], [SPE, 31]]) },
-      { label: '6×31', ivs: [31, 31, 31, 31, 31, 31] },
+      ...six,
     ];
+  }
+  // Which attacking stat a wall keeps (its 5×31 rung and the nature it lowers): Attack for a wall that's also
+  // a physical attacker, Sp. Atk for a special one, else the stats decide, except for walls listed in
+  // SPECIAL_WALLS that hit with special moves or not at all whatever their Attack (Weezing, Amoonguss, Sableye).
+  function wallKeepsAtk(name, b, roles) {
+    const phys = (roles.get('phys') || []).includes(name), spec = (roles.get('spec') || []).includes(name);
+    if (phys !== spec) return phys;
+    return !SPECIAL_WALLS.has(name) && b[ATK] >= b[SPA];
   }
   const goalText = (g) => g.map((v, i) => (v == null ? null : `${v === 31 ? '' : v === 0 ? '0 ' : v + '+ '}${LABEL[i]}`)).filter(Boolean).join(' / ');
 
@@ -106,7 +166,7 @@
       m.ivs.forEach((v, i) => { if (Planner.meets(v, goal[i])) { hits++; score += 4; } });
       if (nature && m.nature === nature) { hits++; score += 6; } // worth more than one IV: only an owned one saves buying it
       // the goal's ability (from its own line) or egg moves: without them in the pool there's no plan at all
-      if (ability && same && m.ability === ability) { hits++; score += 8; }
+      if (ability && same && dex.sameAbility(s.n, m.ability, line, ability)) { hits++; score += 8; } // by slot: a Justified Lucario for Prankster
       if (want && !ditto && want.every((mv) => knows(m, mv))) { hits++; score += 8; }
       // A Pokémon with nothing the goal needs only helps as the species' mother (or its only partner).
       if (!hits && !same) continue;
@@ -142,7 +202,7 @@
       const s = dex.byName.get(String(m.species).toLowerCase());
       if (!s || s.n === 'Ditto') continue;
       const ml = dex.lineOf(s.n), M = dex.lines.get(ml);
-      if (ml === line && ha && m.ability === ha) hasHa = true;
+      if (ml === line && ha && dex.sameAbility(s.n, m.ability, line, ha)) hasHa = true; // any of the line with its own hidden ability
       if (!M || (ml !== line && ![...M.groups].some((g) => L.groups.has(g)))) continue;
       // A Pokémon of another line only passes a move on as the father (a mother's egg is her own species), or
       // through a chain of its own line when the move is an egg move there too (a female Croagunk can't give
@@ -164,7 +224,7 @@
     const noNature = !!nature && !pool.some((p) => p.nature === nature);
     const noLine = !pool.some((p) => !p.isDitto && dex.lineOf(p.species) === line);
     // an ability or egg move can't be bought, so these block even with buying allowed
-    const noExtra = (!!ability && !pool.some((p) => p.ability === ability && dex.lineOf(p.species) === line))
+    const noExtra = (!!ability && !pool.some((p) => dex.lineOf(p.species) === line && dex.sameAbility(p.species, p.ability, line, ability)))
       || (!!(moves && moves.length) && !pool.some((p) => moves.every((mv) => p.moves.includes(mv))))
       || (!!cos && !pool.some((p) => p.costume === cos && dex.lineOf(p.species) === line));
     return { gaps, noNature, noLine, blocked: noExtra || (!buy && (gaps.length > 0 || noNature || noLine)) };
@@ -188,7 +248,7 @@
     const t0 = Date.now();
     const run = (p) => Planner.plan({ dex, prices, pool: p,
       target: { species: line, ivs: goal.slice(), gender: 'A', nature: nature || '', ability, abilityHidden: !!ability && ability === hiddenOf(dex, line), moves: moves.slice(), costume: cos },
-      opts: { mode: opts.mode || 'breeds', buy: !!opts.buy, buyIV: opts.buyIV, buyNat: opts.buyNat, work: opts.work || (opts.deep ? DEEP_WORK : QUICK_WORK), timeLimit: opts.timeLimit || 10000 } });
+      opts: { mode: opts.mode || 'breeds', buy: !!opts.buy, buyIV: opts.buyIV, buyNat: opts.buyNat, work: opts.work || (opts.deep ? DEEP_WORK : QUICK_WORK), timeLimit: opts.timeLimit || 10000, ditto: !!opts.ditto } });
     let out = run(pool);
     // No plan from the 24 picked, but more could help: try a mix of 24, then up to 63 (a 5×31 with a nature
     // from 1×31s takes about 30 breeds, so it needs more parents than 24).
@@ -248,12 +308,12 @@
     };
     const extra = extrasFor(dex, line, mons);
     for (const [role, forSpecies] of rolesOf(dex, line)) {
-      const rungs = ladder(dex, line, role);
+      const rungs = ladder(dex, line, role), eggMoves = extra.moves.filter((mv) => moveFits(role, mv));
       const [k, res, fail] = climb(rungs, '', attempt);
       const next = fail && { at: fail.at, label: rungs[fail.at].label, ivs: rungs[fail.at].ivs,
         gaps: fail.res.miss.gaps.map((i) => LABEL[i]), noLine: fail.res.miss.noLine, slow: !!fail.res.slow };
-      if (k < 0) { if (next && !next.noLine) out.push({ line: key, base: line, costume: cos, role, roleLabel: ROLE_LABEL[role], forSpecies, ability: forSpecies.ability || '', rung: -1, of: rungs.length, next }); continue; }
-      const sug = { line: key, base: line, costume: cos, role, roleLabel: ROLE_LABEL[role], forSpecies, ability: forSpecies.ability || '', rung: k, of: rungs.length, label: rungs[k].label,
+      if (k < 0) { if (next && !next.noLine) out.push({ line: key, base: line, costume: cos, role, roleLabel: ROLE_LABEL[role], forSpecies, ability: forSpecies.ability || '', eggMoves, rung: -1, of: rungs.length, next }); continue; }
+      const sug = { line: key, base: line, costume: cos, role, roleLabel: ROLE_LABEL[role], forSpecies, ability: forSpecies.ability || '', eggMoves, rung: k, of: rungs.length, label: rungs[k].label,
         ivs: rungs[k].ivs, nature: '', abil: '', move: '', ...res, next };
       out.push(sug);
       // No nature versions here: each card starts on its recommended nature, which the page checks on its own.
@@ -262,7 +322,7 @@
       const goal = rungs[k].ivs;
       let haOk = '', mvOk = '';
       if (extra.ha) { const r = attempt(goal, '', extra.ha); if (r.ok) { haOk = extra.ha; out.push({ ...sug, ...r, abil: haOk, next: null }); } }
-      for (const mv of extra.moves.slice(0, 2)) { const r = attempt(goal, '', '', [mv]); if (r.ok) { mvOk = mvOk || mv; out.push({ ...sug, ...r, move: mv, next: null }); } }
+      for (const mv of eggMoves.slice(0, 2)) { const r = attempt(goal, '', '', [mv]); if (r.ok) { mvOk = mvOk || mv; out.push({ ...sug, ...r, move: mv, next: null }); } }
       // The card starts on everything that worked on its own, together, if that works too (else without the
       // nature, else the egg move or hidden ability alone). That one is marked best.
       if (haOk && mvOk) {
@@ -278,11 +338,12 @@
     const kept = [];
     for (const s of out) {
       const twin = s.ivs && kept.find((k) => k.ivs && k.ivs.join() === s.ivs.join() && k.nature === s.nature && k.abil === s.abil && k.move === s.move);
-      if (twin) { twin.roleLabel = twin.role === 'wall' || s.role === 'wall' ? 'Attacker or wall' : 'Any attacker'; twin.forSpecies = [...new Set([...twin.forSpecies, ...s.forSpecies])]; twin.ability = twin.ability || s.ability; continue; }
+      // (only the egg moves that suit both roles, so a Ninetales card for either isn't offered Flail)
+      if (twin) { twin.roleLabel = twin.role === 'wall' || s.role === 'wall' ? 'Attacker or wall' : 'Any attacker'; twin.forSpecies = [...new Set([...twin.forSpecies, ...s.forSpecies])]; twin.eggMoves = twin.eggMoves.filter((mv) => s.eggMoves.includes(mv)); twin.ability = twin.ability || s.ability; continue; }
       if (s.rung < 0 && kept.some((k) => k.rung < 0)) continue;
       kept.push(s);
     }
-    kept.forEach((s) => { s.deep = !!opts.deep; s.scan = stats; s.goalText = s.ivs ? goalText(s.ivs) : ''; s.ha = hiddenOf(dex, line); s.eggMoves = extra.moves; s.hasHa = !!extra.ha; });
+    kept.forEach((s) => { s.deep = !!opts.deep; s.scan = stats; s.goalText = s.ivs ? goalText(s.ivs) : ''; s.ha = hiddenOf(dex, line); s.eggMoves = s.eggMoves || extra.moves; s.hasHa = !!extra.ha; });
     return kept;
   }
 
@@ -312,13 +373,14 @@
   // +Spe nature first for a fast Pokémon (base Speed 80 or more) and the +attack one first for a slow one. A
   // defensive line gets the nature that raises its better defence and lowers the attacking stat it doesn't use.
   // A species that is one of its line's last stages goes by its own role (Gallade, not Gardevoir).
-  // Wall natures come first for a line that has a defensive role.
+  // Wall natures come first for a line that has a defensive role, unless USE says it's mainly an attacker.
   function recommendNatures(dex, species) {
     const s = dex.byName.get(String(species || '').toLowerCase());
     const line = s && dex.lineOf(s.n);
     if (!line || !dex.lines.get(line) || !dex.lines.get(line).groups.size) return [];
     // a wall's defensive natures come first: Skarmory and Blissey are built to take hits
-    const roles = [...rolesOf(dex, line)].sort((x, y) => (y[0] === 'wall') - (x[0] === 'wall')), own = roles.filter(([, f]) => f.includes(s.n));
+    // (a line listed in USE keeps its own order: Ninetales is a special attacker first)
+    const all = rolesOf(dex, line), roles = all.byUse ? [...all] : [...all].sort((x, y) => (y[0] === 'wall') - (x[0] === 'wall')), own = roles.filter(([, f]) => f.includes(s.n));
     const out = [];
     for (const [role, forSpecies] of own.length ? own : roles) {
       const f = dex.byName.get(String(forSpecies.includes(s.n) ? s.n : forSpecies[0]).toLowerCase());
@@ -328,7 +390,7 @@
       if (role === 'phys') list = fast ? ['Jolly', 'Adamant'] : ['Adamant', 'Jolly'];
       else if (role === 'spec') list = fast ? ['Timid', 'Modest'] : ['Modest', 'Timid'];
       else {
-        const offPhys = b[ATK] >= b[SPA]; // keeps Attack, so SpA goes down
+        const offPhys = wallKeepsAtk(f.n, b, all); // keeps Attack, so SpA goes down
         list = b[DEF] >= b[SPD] ? (offPhys ? ['Impish', 'Careful'] : ['Bold', 'Calm']) : (offPhys ? ['Careful', 'Impish'] : ['Calm', 'Bold']);
       }
       for (const n of list) if (!out.includes(n)) out.push(n);
@@ -356,7 +418,7 @@
     return (fb - fa) || ((a.breeds || 0) - (b.breeds || 0)) || ((a.cost || 0) - (b.cost || 0)) || (a.nature ? 1 : 0) - (b.nature ? 1 : 0);
   }
 
-  const api = { VERSION, rolesOf, recommendNatures, ladder, poolFor, scanLine, checkGoal, linesIn, rank, goalText, hiddenOf, extrasFor, ROLE_LABEL, ROLE_NATURES: NATURES, lineKey };
+  const api = { VERSION, rolesOf, recommendNatures, ladder, poolFor, scanLine, checkGoal, linesIn, rank, goalText, hiddenOf, extrasFor, ROLE_LABEL, ROLE_NATURES: NATURES, lineKey, moveFits };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Builds = api;
 })(typeof window !== 'undefined' ? window : globalThis);

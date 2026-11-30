@@ -50,7 +50,7 @@ header.top h1 { display: flex; align-items: center; gap: 12px; }
 /* Smearguru's box icon (28x23), shown at exactly twice its size so the pixel art stays crisp */
 .logo { display: block; flex: none; width: 56px; height: 46px; image-rendering: pixelated; }
 .cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (min-width: 1100px) { .cols { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); } .results { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); max-height: calc(100vh - 24px); overflow: auto; } }
+@media (min-width: 1100px) { .cols { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); } #results-panel:not(.tall) { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); max-height: calc(100vh - 24px); overflow: auto; } }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
 #results { display: grid; gap: 14px; min-width: 0; }
 #results > *, #view-tree > * { min-width: 0; }
@@ -498,6 +498,8 @@ body.popped { overflow: hidden; }
 .spr { --s: 1; display: inline-block; flex: none; width: calc(40px * var(--s)); height: calc(30px * var(--s)); background-image: var(--sheet);
   background-repeat: no-repeat; background-size: calc(1000px * var(--s)) calc(780px * var(--s));
   background-position: calc(var(--x) * var(--s) * -40px) calc(var(--y) * var(--s) * -30px); image-rendering: pixelated; }
+/* shiny icons: data/shiny-icons.webp, laid out like the normal sheet (made by src/build-shiny-sprites.py) */
+.spr.shiny { background-image: var(--shiny-icons); }
 .spr.unk { background-image: var(--unknown-icon); background-size: 100% 100%; background-position: 0 0; }
 /* costumed icons: their own small sheet (data/costume-icons.png), one 40x30 cell each in COSTUME_ICONS order */
 .spr.cos { background-image: var(--costume-icons); background-size: calc(480px * var(--s)) calc(30px * var(--s)); }
@@ -633,6 +635,32 @@ header.top p.alpha-note { color: var(--ink); font-size: 13.5px; }
 .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: s 0.8s linear infinite; vertical-align: -2px; margin-right: 6px; }
 @keyframes s { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+/* Loading cover (Sean, 2026-11-25): while the planner searches or the Build center scans, the area is covered and the
+   Smearguru logo hops (the box's two-frame hop) inside a spinning ring, so it's obvious that something is still working. */
+.sg-load { position: absolute; left: 0; right: 0; bottom: 0; top: 0; z-index: 5; display: grid; justify-items: center; align-content: center;
+  padding: 16px; border-radius: 0 0 10px 10px; background: color-mix(in srgb, var(--surface) 78%, transparent);
+  -webkit-backdrop-filter: blur(2.5px); backdrop-filter: blur(2.5px); opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0s 0.2s; }
+.is-loading > .sg-load { opacity: 1; visibility: visible; transition: opacity 0.2s; }
+.sg-box { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.sg-box strong { font-family: var(--f-head); font-size: 16px; color: var(--ink); margin-top: 6px; }
+.sg-box span { font-size: 13px; color: var(--muted); }
+.sg-ring { position: relative; width: 150px; height: 150px; }
+.sg-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sg-ring .track { fill: none; stroke: var(--sunk); stroke-width: 12; }
+.sg-ring .arc { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 30 100;
+  transform-box: view-box; transform-origin: center; animation: sg-spin 1.1s linear infinite, sg-arc 3.3s ease-in-out infinite; }
+.sg-ring .sg { position: absolute; left: 33px; top: 40px; width: 84px; height: 69px; background: var(--logo) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated; animation: sg-hop 0.5s steps(1, end) infinite; }
+@keyframes sg-spin { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+@keyframes sg-arc { 0%, 100% { stroke-dasharray: 12 100; } 50% { stroke-dasharray: 54 100; } }
+@keyframes sg-hop { 0% { transform: translateY(-6px); } 50% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sg-ring .arc { animation: none; transform: rotate(-90deg); } .sg-ring .sg { animation: none; } }
+#results-panel { position: relative; }
+#results-panel.is-loading #results { min-height: 280px; }
+.bc-stage { position: relative; min-width: 0; }
+.bc-stage.is-loading { min-height: 320px; }
+.bc-stage > .sg-load { align-content: start; border-radius: 10px; }
+.bc-stage > .sg-load > .sg-box { position: sticky; top: 30vh; padding-top: 24px; }
 /* "Link copied to clipboard!": a small note over the button that was pressed, fading out after a moment */
 .copy-toast { position: absolute; z-index: 60; pointer-events: none; padding: 6px 12px; border-radius: 8px; background: var(--ink); color: var(--surface);
   font: 600 13px/1.3 var(--f-body); white-space: nowrap; box-shadow: 0 4px 14px rgb(0 0 0 / .25); opacity: 0; transform: translateY(4px); transition: opacity .18s, transform .18s; }
@@ -846,6 +874,22 @@ button.bs-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .bs-hl { min-height: 1.5em; }
 .pc-grid.hl-on .slot:not(.hl) { opacity: 0.28; }
 .pc-grid.hl-on .slot.hl { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 2px var(--accent-soft); }
+/* Search above the box: a chip field like the egg move ones, quick filter buttons, and a line with the matches per box */
+.bsearch { width: 0; min-width: 100%; display: grid; gap: 6px; }
+.bs-row { display: flex; gap: 6px; align-items: center; }
+.bs-row .multi { flex: 1; min-width: 0; }
+.bs-row .multi > svg { flex: none; width: 15px; height: 15px; margin-left: 3px; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; }
+.bs-row .multi input[type="text"] { flex-basis: 150px; }
+.pill .bs-k { font-family: var(--f-mono); font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-right: 5px; }
+.bs-quick { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.bs-quick button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.bs-quick button:hover { border-color: var(--accent); color: var(--ink); }
+.bs-quick button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.bs-quick select { width: auto; padding: 2px 6px; font-size: 12.5px; border-radius: 999px; }
+.bs-res { font-size: 13px; line-height: 1.9; }
+.bs-res[hidden] { display: none; }
+.bs-go { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; margin-left: 4px; }
+.bs-go .btn b { font-family: var(--f-mono); font-weight: 500; color: var(--accent); }
 .bs-labels { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: -3px; }
 .bs-labels span { text-align: center; font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
 .bs-note { font-size: 12px; color: var(--muted); }
@@ -897,6 +941,10 @@ button.bs-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .edit-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .edit-who { display: flex; align-items: center; gap: 10px; }
 .edit-who .spr { --s: 2 !important; }
+/* the add/edit form's sprite: a fixed spot, so ticking Alpha (bigger, red outline, like a box spot) doesn't move the fields */
+#bx-spr { display: inline-grid; place-items: center; flex: none; width: 94px; height: 70px; }
+.edit-who #bx-spr.alpha .spr { --s: 2.33 !important; filter: drop-shadow(1px 0 0 #d4202a) drop-shadow(-1px 0 0 #d4202a) drop-shadow(0 1px 0 #d4202a) drop-shadow(0 -1px 0 #d4202a); }
+#t-sprite.alpha .spr, .mon-idx.alpha .spr { filter: drop-shadow(1px 0 0 #d4202a) drop-shadow(-1px 0 0 #d4202a) drop-shadow(0 1px 0 #d4202a) drop-shadow(0 -1px 0 #d4202a); }
 .use-box { display: grid; gap: 6px; padding: 10px 12px; border-radius: 8px; background: var(--sunk); border: 1px solid var(--line); }
 .use-box .sub { padding-left: 22px; }
 .box-sync { font-size: 13px; }
@@ -938,8 +986,12 @@ button.bs-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .imp-map > span.here { outline: 2px solid var(--ink); outline-offset: -2px; }
 .imp-map > span.egg::after { content: ''; width: 34%; aspect-ratio: 3 / 4; border-radius: 50%; background: var(--line); }
 .imp-map .spr { --s: 0.7 !important; }
+/* hidden ability: the game's diamond in the top right corner, as on My box spots (a shiny dot moves to the top left) */
+.imp-map .ha { position: absolute; right: 2px; top: 2px; width: calc(11 * var(--px, 1px)); height: calc(9 * var(--px, 1px)); z-index: 1; }
+.imp-map > span:has(.ha)[data-mk*="s"]::before { right: auto; left: 1px; }
+.imp-row .meta .ha { width: calc(11 * var(--px, 1px)); height: calc(9 * var(--px, 1px)); margin-right: 3px; vertical-align: -1px; }
 /* rescanning a box: what's in it now shows faded until it's read, and a spot that's empty in the game now is dashed */
-.imp-map > span.old .spr { opacity: 0.35; }
+.imp-map > span.old .spr, .imp-map > span.old .ha { opacity: 0.35; }
 .imp-map > span.gone { border: 2px dashed var(--warn); }
 .imp-row .was { opacity: 0.45; }
 .imp-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; }
@@ -1075,13 +1127,13 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
         <p class="build-msg" id="build-msg" role="status" hidden></p>
         <ul class="builds" id="builds"></ul>
         <details class="codes">
-          <summary>Move builds to another device or site with a code</summary>
+          <summary id="codes-sum">Share or import build codes</summary>
           <div class="codes-body">
             <p class="muted small" id="codes-help"></p>
             <div class="row"><button class="btn" type="button" id="code-this">Copy code for this setup</button><button class="btn" type="button" id="link-this" title="A link that opens this setup in the planner, for Discord"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.8 9.2a2.8 2.8 0 0 0 4 0l2.3-2.3a2.8 2.8 0 0 0-4-4l-.9.9"/><path d="M9.2 6.8a2.8 2.8 0 0 0-4 0L2.9 9.1a2.8 2.8 0 0 0 4 4l.9-.9"/></svg>Copy link for this setup</button><button class="btn" type="button" id="code-all">Copy code for all saved builds</button></div>
             <textarea class="code" id="code-out" readonly hidden aria-label="Build code"></textarea>
-            <label class="f">Import a code<textarea class="code" id="code-in" spellcheck="false" placeholder="Paste a code that starts with PMB"></textarea></label>
-            <div class="row"><button class="btn" type="button" id="code-import">Import</button></div>
+            <label class="f">Import a build code<textarea class="code" id="code-in" spellcheck="false" placeholder="Paste a code that starts with PMB, a link to a build, or the whole Discord message"></textarea></label>
+            <div class="row"><button class="btn" type="button" id="code-import"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5"/><path d="M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2"/></svg>Import build code</button></div>
             <p class="muted small">To move everything at once (builds, boxes and settings) to your phone or another computer, <button class="linkbtn" type="button" data-move>copy one code for all your data</button>.</p>
           </div>
         </details>
@@ -1168,8 +1220,10 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
         <div class="row">
           <label class="f" style="min-width:200px">Plan for<select id="mode"><option value="breeds">Fewest breeds</option><option value="cost">Lowest cost</option></select></label>
           <label class="check" style="align-self:end" title="Your Pokémon count at half their rough GTL worth (about what selling one brings), so the plan spends your cheaper breeders first"><input type="checkbox" id="protect"> Protect my valuable Pokémon</label>
+          <label class="check" style="align-self:end" title="Where a Ditto partner takes no more breeds, the plan uses one instead of a male: fewer gender picks, and your own males stay free"><input type="checkbox" id="ditto-pref"> Use mostly Dittos</label>
         </div>
         <p class="muted small" id="protect-note" hidden>Each of your Pokémon counts at half its rough GTL worth (about what selling it brings; the numbers are under the box's worth estimate), and the plan with the lowest cost plus worth used up wins. Plans can take more breeds, but they spend your cheaper breeders first and save the valuable ones.</p>
+        <p class="muted small" id="ditto-note" hidden>Wherever a Ditto partner takes no more breeds, the plan uses one instead of a male, even when that costs a bit more: a Ditto from your Pokémon, or one bought at the Ditto prices below when an "Any nature" buy is ticked. The other parent can then be either gender, so breeding it needs no gender pick, and your own males stay free. A Ditto can't pass on the species, an egg move, the ability or a costume, so breeds that need those still pair the real Pokémon. With "Lowest cost" it only picks between plans that cost the same.</p>
         <div class="buy-opts">
           <h3>Buy parents on the GTL</h3>
           <p class="muted small">Tick what the plan may buy when your Pokémon fall short, and set what each costs. Ones with your nature count when your goal has a nature. A Ditto follows the "Any nature" ticks.</p>
@@ -1192,8 +1246,9 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
     </div>
 
     <section class="panel results" aria-labelledby="h-plan" id="results-panel">
-      <div class="panel-head"><h2 id="h-plan">Breeding plan</h2><span class="plan-tools"><span class="eyebrow" id="plan-status"></span><button class="btn mini" type="button" id="plan-link" title="Copy a link that opens this goal, these Pokémon and prices in the planner, for Discord"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.8 9.2a2.8 2.8 0 0 0 4 0l2.3-2.3a2.8 2.8 0 0 0-4-4l-.9.9"/><path d="M9.2 6.8a2.8 2.8 0 0 0-4 0L2.9 9.1a2.8 2.8 0 0 0 4 4l.9-.9"/></svg>Copy link</button><button class="btn mini" type="button" id="plan-code" title="Copy a code for this setup, to paste under Import a code on another device or site"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>Copy code</button></span></div>
+      <div class="panel-head"><h2 id="h-plan">Breeding plan</h2><span class="plan-tools"><span class="eyebrow" id="plan-status"></span><button class="btn mini" type="button" id="plan-link" title="Copy a link that opens this goal, these Pokémon and prices in the planner, for Discord"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.8 9.2a2.8 2.8 0 0 0 4 0l2.3-2.3a2.8 2.8 0 0 0-4-4l-.9.9"/><path d="M9.2 6.8a2.8 2.8 0 0 0-4 0L2.9 9.1a2.8 2.8 0 0 0 4 4l.9-.9"/></svg>Copy link</button><button class="btn mini" type="button" id="plan-code" title="Copy a code for this setup, to paste under Import a build code on another device or site, or send to a friend"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>Copy code</button><button class="btn mini" type="button" id="plan-import" title="Paste a build code or link that you or a friend copied, and open it here"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5"/><path d="M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2"/></svg>Import code</button></span></div>
       <div id="results"><div class="empty">Add your Pokémon to see a plan.</div></div>
+      <div class="sg-load" id="plan-load" aria-hidden="true"><div class="sg-box"><div class="sg-ring"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/><circle class="arc" cx="50" cy="50" r="42" pathLength="100"/></svg><i class="sg"></i></div><strong>Smearguru is painting your plan…</strong><span id="plan-load-sub">Planning</span></div></div>
     </section>
   </div>
 
@@ -1209,7 +1264,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
       <li><b>Nature.</b> A parent holding an <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-6"/></svg>Everstone</span> passes its nature. It can't hold a brace in the same breed, which is why a fixed nature roughly doubles the parents needed.</li>
       <li><b>Ability.</b> The ability comes from the mother, or from the non-Ditto parent when breeding with Ditto. Hidden abilities pass about 60% of the time. A hidden ability also passes from a father of the egg's own line (a male Lucario with a female Lucario), because PokeMMO checks the species for it, not the gender. Otherwise a male or genderless Pokémon only passes its ability when bred with Ditto. Other abilities pass 80% of the time. The planner keeps the parent with your ability on the mother's side and shows the overall chance.</li>
       <li><b>Egg moves.</b> The egg gets every egg move either parent knows, as long as its species can learn it. The planner puts a parent who knows your egg moves in the final breed, and can chain them through other species that also have the move as an egg move (those come in as the father, since the mother sets the species).</li>
-      <li><b>Gender selection.</b> You can pay the Daycare to choose the egg's gender. The common gender costs $5,000, the same as either gender of a 1:1 species; the rare gender costs $10,000 for 3:1 species and $25,000 for 7:1 (a female Charmander, say). The plan picks a gender whenever the child is used as a parent later, and for the final egg when the Pokémon you want only comes in one gender (Vespiquen, Gallade, Froslass, Nidoking and so on).</li>
+      <li><b>Gender selection.</b> You can pay the Daycare to choose the egg's gender. The common gender costs $5,000, the same as either gender of a 1:1 species; the rare gender costs $9,000 for 3:1 species and $21,000 for 7:1 (a female Charmander or Lucario, say). Alpha, shiny or same-species parents don't change the price. The plan picks a gender whenever the child is used as a parent later, and for the final egg when the Pokémon you want only comes in one gender (Vespiquen, Gallade, Froslass, Nidoking and so on).</li>
       <li><b>Alphas.</b> An egg is only alpha when both parents are alpha (with Ditto, an alpha Ditto). Tick Alpha on your goal to breed one: the plan then uses only your alphas. With a normal goal an alpha can still be a parent, and its card shows the alpha mark.</li>
       <li><b>What the planner counts as guaranteed.</b> Only braced stats and stats both parents share. Any extra 31s from the random third inherited IV are luck and not counted.</li>
     </ul>
@@ -1227,6 +1282,13 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
             <input class="pc-name" type="text" id="box-name" maxlength="20" autocomplete="off" aria-label="Box name">
             <button class="pc-arrow" type="button" id="box-next" aria-label="Next box">›</button>
           </div>
+          <div class="bsearch" id="bsearch" role="search" aria-label="Search your boxes">
+            <div class="bs-row"><div class="multi"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4 14 14"/></svg><input type="text" id="bs-q" data-combo="bsearch" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="combo-list" aria-label="Search your boxes" autocomplete="off" spellcheck="false" placeholder="Search: Pokémon, egg group, move, ability, nature…"></div>
+              <button class="btn ghost mini" type="button" id="bs-clear" hidden>Clear</button></div>
+            <div class="bs-quick" id="bs-quick" role="group" aria-label="Only show"><button type="button" data-bsq="x:F" aria-pressed="false" title="Only females">♀</button><button type="button" data-bsq="x:M" aria-pressed="false" title="Only males">♂</button><button type="button" data-bsq="f:shiny" aria-pressed="false">Shiny</button><button type="button" data-bsq="f:alpha" aria-pressed="false">Alpha</button><button type="button" data-bsq="f:ha" aria-pressed="false">Hidden ability</button><button type="button" data-bsq="f:moves" aria-pressed="false">Egg moves</button>
+              <select id="bs-ivs" aria-label="31 IVs"><option value="">Any IVs</option><option value="6">6×31</option><option value="5">5×31 or more</option><option value="4">4×31 or more</option><option value="3">3×31 or more</option><option value="2">2×31 or more</option><option value="1">1×31 or more</option></select></div>
+            <p class="bs-res" id="bs-res" aria-live="polite" hidden></p>
+          </div>
           <p class="small nob-note" id="box-nob-note" hidden>This box isn't used for breeding: the planner and the Build center leave its Pokémon out.</p>
           <div class="pc-grid" id="box-grid" aria-label="Box contents"></div>
           <div class="pc-foot">
@@ -1239,7 +1301,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
                 <div class="sort-scope"><label class="check"><input type="radio" name="box-sort-scope" value="box" checked> This box</label><label class="check"><input type="radio" name="box-sort-scope" value="all"> All my boxes</label></div>
                 <div class="row"><button class="btn primary" type="button" id="box-sort-go">Sort</button><button class="btn ghost" type="button" id="box-sort-clear">Clear</button></div>
                 <p class="note" id="box-sort-note"></p>
-              </div></span><button class="btn mini" type="button" id="box-code-foot" title="Copy a code for this box to paste in Discord or on another device"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>Copy code</button><button class="btn mini" type="button" id="box-link-foot" title="Copy a link to this box to paste in Discord: it opens the box on the site"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.8 9.2a2.8 2.8 0 0 0 4 0l2.3-2.3a2.8 2.8 0 0 0-4-4l-.9.9"/><path d="M9.2 6.8a2.8 2.8 0 0 0-4 0L2.9 9.1a2.8 2.8 0 0 0 4 4l.9-.9"/></svg>Copy link</button><button class="btn mini" type="button" id="box-rescan" title="Read the spots that changed off the game's screen and update this box" hidden><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1"/><path d="M12.5 1.5v3h-3"/></svg>Rescan</button><button class="btn mini" type="button" id="box-left" title="Move this box one place earlier in your list of boxes" aria-label="Move this box one place earlier">‹ Move</button><button class="btn mini" type="button" id="box-right" title="Move this box one place later in your list of boxes" aria-label="Move this box one place later">Move ›</button><button class="btn mini" type="button" id="box-new">+ New box</button><button class="btn danger-line mini" type="button" id="box-del" hidden>Delete this box</button></div>
+              </div></span><button class="btn mini" type="button" id="box-code-foot" title="Copy a code for this box to paste in Discord or on another device"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>Copy code</button><button class="btn mini" type="button" id="box-link-foot" title="Copy a link to this box to paste in Discord: it opens the box on the site"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.8 9.2a2.8 2.8 0 0 0 4 0l2.3-2.3a2.8 2.8 0 0 0-4-4l-.9.9"/><path d="M9.2 6.8a2.8 2.8 0 0 0-4 0L2.9 9.1a2.8 2.8 0 0 0 4 4l.9-.9"/></svg>Copy link</button><button class="btn mini" type="button" id="box-rescan" title="Read the spots that changed off the game's screen and update this box" hidden><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8A5.5 5.5 0 1 1 11.9 4.1"/><path d="M12.5 1.5v3h-3"/></svg>Rescan</button><button class="btn mini" type="button" id="box-left" title="Move this box one place earlier in your list of boxes" aria-label="Move this box one place earlier">‹ Move</button><button class="btn mini" type="button" id="box-right" title="Move this box one place later in your list of boxes" aria-label="Move this box one place later">Move ›</button><button class="btn primary mini" type="button" id="box-new">+ New box</button><button class="btn danger-line mini" type="button" id="box-del" hidden>Delete this box</button></div>
           </div>
         </div>
         <div class="box-stats" id="box-stats">
@@ -1310,7 +1372,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
         <button class="btn" type="button" id="bc-rescan">Check again</button>
       </div>
       <div class="bc-status" id="bc-status" role="status"></div>
-      <div id="bc-out" class="bc-out"></div>
+      <div class="bc-stage" id="bc-stage"><div id="bc-out" class="bc-out"></div><div class="sg-load" id="bc-load" aria-hidden="true"><div class="sg-box"><div class="sg-ring"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/><circle class="arc" cx="50" cy="50" r="42" pathLength="100"/></svg><i class="sg"></i></div><strong>Smearguru is painting your builds…</strong><span id="bc-load-sub"></span></div></div></div>
     </section>
   </div>
   <div class="view-pane" id="view-catch" role="tabpanel" aria-labelledby="vt-catch" hidden>
@@ -1488,6 +1550,7 @@ const SHEET = '/*SHEET*/';
 document.documentElement.style.setProperty('--sheet', `url(${SHEET})`);
 document.documentElement.style.setProperty('--unknown-icon', 'url(/*UNKNOWN*/)');
 document.documentElement.style.setProperty('--costume-icons', 'url(/*COSTUME_ICONS*/)');
+document.documentElement.style.setProperty('--shiny-icons', 'url(/*SHINY_ICONS*/)');
 const STAT_KEYS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'];
 const STAT_LABEL = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
 const BRACE = ['Power Weight', 'Power Bracer', 'Power Belt', 'Power Lens', 'Power Band', 'Power Anklet'];
@@ -1516,8 +1579,8 @@ const PRICE_FIELDS = [
   ['everstone', 'Everstone (GTL)', 5890],
   ['incense', 'Incense, any kind', 9600],
   ['gender11', 'Gender pick, 1:1 or the common gender', 5000],
-  ['gender31', 'Gender pick, rare gender of 3:1', 10000],
-  ['gender71', 'Gender pick, rare gender of 7:1', 25000],
+  ['gender31', 'Gender pick, rare gender of 3:1', 9000],
+  ['gender71', 'Gender pick, rare gender of 7:1', 21000],
   // GTL prices, shown in the "Buy parents on the GTL" grid. 1x31/2x31/3x31 follow PikaMMO's GTL guide
   // (~5k, ~20k, ~80k); natured ones and 2x31/3x31 Dittos are guesses.
   ['buy', 'Buy a 1×31 Pokémon', 5000, 'grid'],
@@ -1571,12 +1634,13 @@ const $ = (id) => document.getElementById(id);
 const money = (n) => '$' + Math.round(n).toLocaleString('en-US');
 // Box icon from the sprite sheet (25 per row, 40x30 each, ordered by dex number).
 // Unknown or empty species get the "?" icon (data/unknown-icon.png), drawn on its own rather than from the sheet.
-function sprite(name, scale = 2, costume = '') {
+// shiny = the shiny colours (data/shiny-icons.webp, same layout). Costumed icons have no shiny version yet.
+function sprite(name, scale = 2, costume = '', shiny = false) {
   const s = sp(name);
   const c = costume && s ? COSTUME_ICONS.indexOf(`${costume}|${s.n}`) : -1;
   if (c >= 0) return `<span class="spr cos" style="--x:${c};--y:0;--s:${scale}" role="img" aria-label="${esc(`${costume} ${s.n}`)}"></span>`;
   const i = s && s.i ? s.i - 1 : 649;
-  return `<span class="spr${s && s.i ? '' : ' unk'}" style="--x:${i % 25};--y:${Math.floor(i / 25)};--s:${scale}" role="img" aria-label="${s ? esc(s.n) : 'Unknown Pokémon'}"></span>`;
+  return `<span class="spr${s && s.i ? (shiny ? ' shiny' : '') : ' unk'}" style="--x:${i % 25};--y:${Math.floor(i / 25)};--s:${scale}" role="img" aria-label="${s ? esc(`${shiny ? 'Shiny ' : ''}${s.n}`) : 'Unknown Pokémon'}"></span>`;
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // What an egg of this line hatches as. Nidoran and Volbeat/Illumise eggs depend on their gender.
@@ -1628,7 +1692,9 @@ const strs = (a) => (Array.isArray(a) ? a : String(a || '').split(',')).filter((
 const sigList = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string' && /^[a-z0-9.]{1,24}$/.test(x)).slice(-300) : []);
 function normalizeData(d) {
   if (!d || typeof d !== 'object' || !d.target || typeof d.target !== 'object' || !Array.isArray(d.mons)) return null;
-  const t = d.target, P = d.prices && typeof d.prices === 'object' ? d.prices : {};
+  const t = d.target, P0 = d.prices && typeof d.prices === 'object' ? d.prices : {};
+  // Saves from before 2026-11-29 hold the old wiki gender prices ($10k / $25k); the game charges $9k / $21k.
+  const P = P0.gender31 === 10000 && P0.gender71 === 25000 ? { ...P0, gender31: 9000, gender71: 21000 } : P0;
   return {
     target: { species: str(t.species), ivs: ivList(t.ivs), gender: t.gender === 'F' || t.gender === 'M' ? t.gender : 'A', nature: NATURES.includes(t.nature) ? t.nature : '',
       ability: str(t.ability), wantMoves: !!t.wantMoves, moves: strs(t.moves), shiny: t.shiny === true, ot: t.ot === true, alpha: t.alpha === true, costume: okCostume(str(t.species), t.costume) },
@@ -1673,7 +1739,7 @@ function load() {
     const s = JSON.parse(localStorage.getItem('pokemmo-breeding-v1'));
     const d = normalizeData(s);
     if (d) return { ...d, mons: d.mons.map((m) => ({ id: uid++, ...m })), treeDir: s.treeDir === 'td' ? 'td' : 'lr', buildId: typeof s.buildId === 'string' ? s.buildId : null,
-      useBox: !!s.useBox, boxSync: s.boxSync !== false, boxOnly: s.boxOnly === true, protect: s.protect === true, ...(typeof s.exactBefore25 === 'boolean' ? { exactBefore25: s.exactBefore25 } : {}) };
+      useBox: !!s.useBox, boxSync: s.boxSync !== false, boxOnly: s.boxOnly === true, protect: s.protect === true, ditto: s.ditto === true, ...(typeof s.exactBefore25 === 'boolean' ? { exactBefore25: s.exactBefore25 } : {}) };
   } catch (e) {}
   return null;
 }
@@ -1735,9 +1801,15 @@ function renderTarget() {
   renderPreset();
 }
 // The parts of the goal that depend on the species.
+// The goal's sprite: shiny colours when Shiny is ticked, the red alpha outline when Alpha is.
+function goalSprite(species = state.target.species) {
+  const t = state.target;
+  $('t-sprite').innerHTML = sprite(species, 1, okCostume(species, t.costume), !!t.shiny);
+  $('t-sprite').classList.toggle('alpha', !!t.alpha);
+}
 function renderTargetSpecies() {
   const t = state.target;
-  $('t-sprite').innerHTML = sprite(t.species, 1, okCostume(t.species, t.costume));
+  goalSprite();
   // A one-gender or genderless species can only be that; the choice stays saved for the next species.
   const s0 = sp(t.species), fixed = s0 && (s0.g === 'M' || s0.g === 'F' || s0.g === 'N') ? s0.g : null;
   $('t-gender').innerHTML = fixed ? `<option value="${fixed === 'N' ? 'A' : fixed}">${G_LABEL[fixed]}</option>`
@@ -1875,7 +1947,7 @@ function movePills(m) {
 function refreshMonRow(m) {
   const card = document.querySelector(`.mon[data-id="${m.id}"]`);
   if (!card) return;
-  card.querySelector('.mon-idx .spr').outerHTML = sprite(m.species, 1, okCostume(m.species, m.costume));
+  card.querySelector('.mon-idx .spr').outerHTML = rowSprite(m);
   $(`m${m.id}-gender`).innerHTML = genderOptions(m);
   $(`m${m.id}-ability`).innerHTML = monAbilityOptions(m);
   m.costume = okCostume(m.species, m.costume);
@@ -1885,12 +1957,13 @@ function refreshMonRow(m) {
   const w = card.querySelector('.mon-warn');
   w.textContent = monWarning(m); w.hidden = !w.textContent;
 }
+const rowSprite = (m, species = m.species) => sprite(species, 1, okCostume(species, m.costume), !!m.shiny);
 function renderMons() {
   $('mons').innerHTML = state.mons.map((m, n) => {
     const warn = monWarning(m);
     return `<div class="mon" data-id="${m.id}">
       <div class="mon-top">
-        <span class="mon-idx">${sprite(m.species, 1, m.costume)}#${n + 1}</span>
+        <span class="mon-idx${m.alpha ? ' alpha' : ''}">${rowSprite(m)}#${n + 1}</span>
         <label class="f">Species<input type="text" id="m${m.id}-species" data-combo="species" role="combobox" aria-autocomplete="both" aria-expanded="false" aria-controls="combo-list" autocomplete="off" spellcheck="false" placeholder="Type a Pokémon" value="${esc(m.species)}"></label>
         <label class="f">Gender<select id="m${m.id}-gender" data-f="gender">${genderOptions(m)}</select></label>
         <label class="f qty">Qty<input type="number" min="1" max="20" id="m${m.id}-qty" data-f="qty" value="${m.qty}"></label>
@@ -1920,6 +1993,8 @@ function renderPrices() {
   $('mode').value = state.mode;
   $('protect').checked = !!state.protect;
   $('protect-note').hidden = !state.protect;
+  $('ditto-pref').checked = !!state.ditto;
+  $('ditto-note').hidden = !state.ditto;
   renderBuys();
   $('exact').checked = state.exact;
 }
@@ -1954,13 +2029,13 @@ document.addEventListener('input', (e) => {
     const m = state.mons.find((x) => x.id === +card.dataset.id);
     if (el.dataset.iv != null) { m.ivs[+el.dataset.iv] = readIv(el); const all = card.querySelector('[data-all]'); all.checked = m.ivs.every((v) => v === 31); return changed(); }
     if (el.dataset.all) { m.ivs = m.ivs.map(() => (el.checked ? 31 : null)); renderMons(); return changed(); }
-    if (el.dataset.shiny) { m.shiny = el.checked; renderShinyGoal(); return changed(); }
+    if (el.dataset.shiny) { m.shiny = el.checked; card.querySelector('.mon-idx .spr').outerHTML = rowSprite(m); renderShinyGoal(); return changed(); }
     if (el.dataset.ot) { m.ot = el.checked; return changed(); }
-    if (el.dataset.alpha) { m.alpha = el.checked; return changed(); }
+    if (el.dataset.alpha) { m.alpha = el.checked; card.querySelector('.mon-idx').classList.toggle('alpha', m.alpha); return changed(); }
     const f = el.dataset.f;
     if (f === 'qty') m.qty = Math.max(1, Math.min(20, parseInt(el.value, 10) || 1));
     else if (f) m[f] = el.value;
-    if (f === 'costume') { renderCostumeGoal(); card.querySelector('.mon-idx .spr').outerHTML = sprite(m.species, 1, m.costume); }
+    if (f === 'costume') { renderCostumeGoal(); card.querySelector('.mon-idx .spr').outerHTML = rowSprite(m); }
     return changed();
   }
 });
@@ -1969,12 +2044,13 @@ document.addEventListener('change', (e) => {
   if (el.id === 't-ability') { state.target.ability = el.value; return changed(); }
   if (el.id === 't-gender') { state.target.gender = el.value; return changed(); }
   if (el.id === 't-want-moves') { state.target.wantMoves = el.checked; renderTarget(); return changed(); }
-  if (el.id === 't-shiny') { state.target.shiny = el.checked; renderShinyGoal(); return changed(); }
+  if (el.id === 't-shiny') { state.target.shiny = el.checked; renderShinyGoal(); goalSprite(); return changed(); }
   if (el.id === 't-ot') { state.target.ot = el.checked; renderShinyGoal(); return changed(); }
-  if (el.id === 't-alpha') { state.target.alpha = el.checked; renderAlphaGoal(); return changed(); }
-  if (el.id === 't-costume') { state.target.costume = el.value; renderCostumeGoal(); $('t-sprite').innerHTML = sprite(state.target.species, 1, state.target.costume); return changed(); }
+  if (el.id === 't-alpha') { state.target.alpha = el.checked; renderAlphaGoal(); goalSprite(); return changed(); }
+  if (el.id === 't-costume') { state.target.costume = el.value; renderCostumeGoal(); goalSprite(); return changed(); }
   if (el.id === 'mode') { state.mode = el.value; return changed(); }
   if (el.id === 'protect') { state.protect = el.checked; $('protect-note').hidden = !el.checked; return changed(); }
+  if (el.id === 'ditto-pref') { state.ditto = el.checked; $('ditto-note').hidden = !el.checked; bcBoxChanged(); return changed(); }
   if (el.dataset.buy) { const side = el.dataset.buy[0], i = +el.dataset.buy[1]; state.buys[side][i] = el.checked; renderBuys(); return changed(); }
   if (el.id === 'exact') { state.exact = el.checked; delete state.exactBefore25; renderTarget(); renderMons(); return changed(); }
   // 25+ is good enough: the goal's 31s become 25s (and back), in exact numbers so 25-30 parents count
@@ -2581,7 +2657,7 @@ const combo = { el: null, items: [], active: -1, q: '', quiet: null };
 // Any nature yourself: picking another species swaps an automatic nature, never one you chose.
 let autoNature = '', anyNaturePicked = false;
 // Egg move fields that collect several moves as pills: a planner row's, and the box editor's.
-const isMulti = (el) => el.dataset.combo === 'moves' || el.dataset.combo === 'bmoves';
+const isMulti = (el) => el.dataset.combo === 'moves' || el.dataset.combo === 'bmoves' || el.dataset.combo === 'bsearch';
 const list = $('combo-list');
 function monOf(el) { const card = el.closest('.mon'); return card && state.mons.find((x) => x.id === +card.dataset.id); }
 function renderPills(m) {
@@ -2598,6 +2674,7 @@ function comboPool(el) {
   if (form) return leafPool(leafOf(form));
   if (kind === 'fmove') return eggMovesOf(finder.species).map((mv) => ({ value: mv, label: mv }));
   if (kind === 'bmoves') return boxMovePool();
+  if (kind === 'bsearch') return bsPool(); // the box search, further down
   if (kind === 'species') return SPECIES_ITEMS;
   if (kind === 'nature') {
     // the goal's list starts with the natures that suit its species
@@ -2654,7 +2731,7 @@ function placeCombo() {
   const box = (combo.el.closest('.multi') || combo.el).getBoundingClientRect();
   if (box.bottom < 0 || box.top > window.innerHeight) return closeCombo(); // its field scrolled away
   // a nature list is wider, so "Recommended" and the stat changes both fit (never wider than the screen)
-  const minW = Math.min(combo.el.dataset.combo === 'nature' ? 300 : 220, window.innerWidth - 16);
+  const minW = Math.min(combo.el.dataset.combo === 'nature' || combo.el.dataset.combo === 'bsearch' ? 300 : 220, window.innerWidth - 16);
   list.style.left = Math.max(8, Math.min(box.left, window.innerWidth - Math.max(box.width, minW) - 8)) + 'px';
   list.style.width = Math.max(box.width, minW) + 'px';
   const below = window.innerHeight - box.bottom;
@@ -2699,6 +2776,7 @@ function applyValue(el, value) {
   }
   if (el.closest('#finder')) { el.value = value; return setFinder(el.dataset.combo, value); }
   if (el.id === 'cr-species') { el.value = value; return crSetSpecies(value); }
+  if (el.id === 'bs-q') { el.value = bs.text = ''; return bsAdd(value); }
   if (el.closest('#box-edit')) return draftValue(el, value);
   const kind = el.dataset.combo, m = monOf(el);
   if (kind === 'moves') {
@@ -2724,6 +2802,11 @@ function applyValue(el, value) {
 // Turn whatever is typed into a value: an exact or only match wins.
 function commitText(el) {
   const text = el.value.trim(), kind = el.dataset.combo;
+  if (kind === 'bsearch') {
+    // typed words stay as a search; only a whole name from the list turns into a chip
+    const it = text && comboPool(el).find((x) => x.label.toLowerCase() === text.toLowerCase());
+    return it ? applyValue(el, it.value) : undefined;
+  }
   if (!text) return applyValue(el, '');
   const pool = comboPool(el);
   const exact = pool.find((it) => it.value && it.label.toLowerCase() === text.toLowerCase());
@@ -2737,11 +2820,11 @@ function commitText(el) {
 function liveSprite(el) {
   if (el.dataset.combo !== 'species') return;
   const html = sprite(el.value, 1);
-  if (el.id === 't-species') $('t-sprite').innerHTML = html;
+  if (el.id === 't-species') goalSprite(el.value);
   else if (el.id === 'finder-species') $('finder-spr').innerHTML = html;
-  else if (el.id === 'bx-species') $('bx-spr').innerHTML = sprite(el.value, 2);
+  else if (el.id === 'bx-species') $('bx-spr').innerHTML = sprite(el.value, 2, '', !!(boxDraft && boxDraft.mon.shiny));
   else if (el.id === 'cr-species') $('cr-spr').innerHTML = sprite(el.value, 2);
-  else { const s = el.closest('.mon') ? el.closest('.mon').querySelector('.mon-idx .spr') : el.closest('.obtain').querySelector('.spr'); if (s) s.outerHTML = html; }
+  else { const card = el.closest('.mon'), m = card && state.mons.find((x) => x.id === +card.dataset.id), s = card ? card.querySelector('.mon-idx .spr') : el.closest('.obtain').querySelector('.spr'); if (s) s.outerHTML = m ? rowSprite(m, el.value) : html; }
 }
 document.addEventListener('focusin', (e) => {
   const el = e.target;
@@ -2808,6 +2891,7 @@ document.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape' && open) {
     e.preventDefault(); e.stopPropagation(); closeCombo();
   } else if (e.key === 'Backspace' && isMulti(el) && !el.value) {
+    if (el.dataset.combo === 'bsearch') { const p = bsPilled(); if (p.length) { bsRemove(p[p.length - 1]); if (open) openCombo(el, ''); } return; }
     if (el.dataset.combo === 'bmoves') { if (boxDraft.mon.moves.length) { boxDraft.mon.moves.pop(); renderDraftPills(); if (open) openCombo(el, ''); } return; }
     const m = monOf(el);
     if (m.moves.length) { m.moves.pop(); renderPills(m); changed(); if (open) openCombo(el, ''); }
@@ -2856,7 +2940,7 @@ try {
       if (d.patch) { postMessage({ id: d.id, patch: true, subs: patchSubs(Planner, dex, d) }); return; }
       const out = planNarrowed(Planner, dex, d.input, Planner.plan({ ...d.input, dex }));
       let retry = null;
-      if (!d.noRetry && !out.error && !out.result && !d.input.opts.buy && !d.input.opts.noBuy) retry = Planner.plan({ ...d.input, dex, opts: { ...d.input.opts, buy: true, buyIV: [1], buyNat: [1] } });
+      if (!d.noRetry && !out.error && !out.result && !d.input.opts.buy) retry = Planner.plan({ ...d.input, dex, opts: { ...d.input.opts, buy: true, buyIV: [1], buyNat: [1] } });
       postMessage({ id: d.id, out: strip(out), retry: retry && strip(retry) });
     };
     function strip(o) { return { error: o.error, result: o.result, truncated: o.truncated, timedOut: o.timedOut, narrowed: o.narrowed, calls: o.calls, tLine: o.tLine }; }
@@ -2918,31 +3002,35 @@ function buildInput() {
   const prices = { ...P, haChance: (P.haChance || 0) / 100, abilityChance: (P.abilityChance || 0) / 100 };
   // shinies and alphas can't be bought as parents here: a shiny or alpha plan uses only the ones you have
   const opts = { mode: state.mode, buy: anyBuy(state.buys) && !shiny && !alpha && !boxOnly, buyIV: countsOf(state.buys.p), buyNat: countsOf(state.buys.n), noBuy: shiny || alpha || boxOnly,
-    work: PLAN_WORK, timeLimit: PLAN_CLOCK, protect: !!state.protect };
+    work: PLAN_WORK, timeLimit: PLAN_CLOCK, protect: !!state.protect, ...(state.ditto ? { ditto: true } : {}) };
   // a plan locked for this goal keeps its box Pokémon in the list (see boxPool)
   const lk = lockFor(lockKeyOf({ target, prices, opts })), must = lk ? lockBoxIds(lk) : null;
   // Pokémon from the box, the ones that can help most first; the planner takes up to 63 in all.
   boxUse = { used: 0, left: 0 };
-  let small = null;
+  let small = null, spare = [];
   if (state.useBox) {
     const canon = (sTarget && sp(sTarget.b || sTarget.n) && sp(sTarget.b || sTarget.n).m) || [];
     const rows = pool.length, picked = boxPool(63 - rows, must);
     boxUse = { used: picked.mons.filter((b) => !b.spent).length, left: picked.left };
-    for (const b of picked.mons) {
+    const entry = (b) => {
       const s = sp(b.mon.species), moves = b.mon.moves.map((x) => x.toLowerCase());
-      pool.push({ species: s.n, isDitto: s.n === 'Ditto', gender: s.n === 'Ditto' ? 'N' : b.mon.gender, ivs: b.mon.ivs.slice(), nature: b.mon.nature, ability: b.mon.ability,
+      return { species: s.n, isDitto: s.n === 'Ditto', gender: s.n === 'Ditto' ? 'N' : b.mon.gender, ivs: b.mon.ivs.slice(), nature: b.mon.nature, ability: b.mon.ability,
         moves: canon.filter((mv) => moves.includes(mv.toLowerCase())), boxId: b.mon.id, spent: b.spent, shiny, ot: !!b.mon.ot, alpha: alphaOf(b.mon), costume: costumeOf(b.mon),
         // half its rough worth (about what selling it brings), when "Protect my valuable Pokémon" is on; a Pokémon
         // this plan already bred counts as free
-        worth: state.protect && !b.spent ? Math.round(monWorth(b.mon) / 2) : 0 });
-    }
+        worth: state.protect && !b.spent ? Math.round(monWorth(b.mon) / 2) : 0 };
+    };
+    for (const b of picked.mons) pool.push(entry(b));
+    // the box Pokémon that didn't fit in the 63: a "Buy or catch" spot in the plan can still be filled from these
+    // (fillBuys), so a Pokémon you already have is never shown as one to buy
+    spare = picked.rest.map(entry);
     // the best 24 (your own rows always in), for a second look when the whole box runs the search out (planNarrowed)
     if (pool.length > SMALL_POOL && rows < SMALL_POOL - 4) {
       const few = new Set(boxPool(SMALL_POOL - rows).mons.map((b) => b.mon.id));
       small = pool.map((p, i) => (i < rows || few.has(p.boxId) ? i : -1)).filter((i) => i >= 0);
     }
   }
-  return { target, pool, prices, opts, small };
+  return { target, pool, prices, opts, small, spare };
 }
 // The same Pokémon, goal, prices and options give the same key, so a deeper search stays on only for them.
 const planKey = (input) => hashStr(JSON.stringify([input.target, input.pool, input.prices, input.opts]));
@@ -3009,7 +3097,7 @@ function run() {
   if (worker) { busy = true; worker.postMessage({ id: jobId, input }); }
   else setTimeout(() => {
     const out = planNarrowed(Planner, dex, input, Planner.plan({ ...input, dex }));
-    const retry = !out.error && !out.result && !input.opts.buy && !input.opts.noBuy ? Planner.plan({ ...input, dex, opts: { ...input.opts, buy: true, buyIV: [1], buyNat: [1] } }) : null;
+    const retry = !out.error && !out.result && !input.opts.buy ? Planner.plan({ ...input, dex, opts: { ...input.opts, buy: true, buyIV: [1], buyNat: [1] } }) : null;
     gotResult(out, retry);
   }, 0);
 }
@@ -3090,7 +3178,7 @@ function fitsSpot(p, lp, slot, pn, side, t) {
   if (slot.gender && slot.gender !== 'A' && p.gender !== slot.gender) return false;
   const n = pn.node;
   if ((n.holder === side.toUpperCase() || lp.natured) && p.nature !== t.nature) return false;
-  if (lp.abil && p.ability !== t.ability) return false;
+  if (lp.abil && !dex.sameAbility(s.n, p.ability, t.species, t.ability)) return false;
   if (lp.moves && !t.moves.every((m) => (p.moves || []).includes(m))) return false;
   if (p.costume ? !(lp.cos && p.costume === t.costume) : lp.cos && n.cos) return false;
   if (lp.ot && n.ot && !p.ot) return false;
@@ -3101,7 +3189,7 @@ function spotLeaf(src, i, t) {
   const s = sp(src.species), line = src.isDitto ? 'Ditto' : dex.lineOf(s.n), tLine = dex.lineOf(t.species);
   let mask = 0; t.ivs.forEach((w, k) => { if (Planner.meets(src.ivs[k], w)) mask |= 1 << k; });
   const p = { i, src, line, isDitto: !!src.isDitto, gender: src.gender, mask, name: s.n, baby: false, evolve: !src.isDitto && !!dex.evolveInto(s.n),
-    iv: src.ivs.map((v) => (v == null ? 0 : v)), natured: !!t.nature && src.nature === t.nature, abil: !!t.ability && src.ability === t.ability,
+    iv: src.ivs.map((v) => (v == null ? 0 : v)), natured: !!t.nature && src.nature === t.nature, abil: !src.isDitto && dex.sameAbility(s.n, src.ability, t.species, t.ability), abilTop: !!t.ability && src.ability === t.ability,
     moves: t.moves.length > 0 && t.moves.every((m) => (src.moves || []).includes(m)), cos: !!t.costume && src.costume === t.costume && line === tLine, ot: !!t.ot && !!src.ot && line === tLine };
   return { breeds: 0, cost: 0, worth: Number(src.worth) || 0, value: 0, chance: 1, iv: p.iv, node: { t: 'own', p } };
 }
@@ -3150,6 +3238,46 @@ function patchSubs(Planner, dex, d) {
     outs.push(out.result);
   }
   return outs;
+}
+// A "Buy or catch" spot that a Pokémon you have can fill gets that Pokémon instead: one the plan doesn't use yet,
+// from the planner's list or from the rest of your box (input.spare). The planner takes 63 of your Pokémon at most,
+// best first, so in a big box a plain 1x31 can be left out of the search, and the plan then said to buy one you
+// already had. A plan whose buys all get filled shows as a plan from your Pokémon. With buying off ("Only use
+// Pokémon from my box", a shiny or alpha goal), a plan with buys still left is dropped.
+function fillBuys(out, retry) {
+  const input = planInput, fromRetry = !out.result && !!(retry && retry.result);
+  const tree = out.result || (retry && retry.result), noBuy = !!(input && input.opts && input.opts.noBuy);
+  const drop = () => ({ out, retry: fromRetry && noBuy ? null : retry });
+  if (!tree || !input) return drop();
+  const buys = [], taken = new Set();
+  (function walk(r, parent, path) {
+    const n = r.node;
+    if (n.t === 'breed') { walk(n.a, r, path + 'a'); walk(n.b, r, path + 'b'); }
+    else if (n.t === 'own' && n.p && Number.isInteger(n.p.i)) taken.add(n.p.i);
+    else if (n.t === 'buy' && parent) buys.push({ r, parent, path });
+  })(tree, null, '');
+  if (!buys.length) return { out, retry };
+  const t = input.target, pool = input.pool.slice(), spare = input.spare || [], usedSpare = new Set(), repl = new Map();
+  const score = (p) => (Number(p.worth) || 0) * 100 + p.ivs.filter((v) => v >= 31).length;
+  for (const B of buys) {
+    const n = B.r.node, side = B.path.slice(-1), pn = B.parent, slot = side === 'a' ? pn.node.slotA : pn.node.slotB;
+    const lp = { isDitto: !!n.ditto, line: n.line, natured: !!n.nat };
+    let best = null;
+    const look = (p, k) => { if (!p.spent && fitsSpot(p, lp, slot, pn, side, t) && (!best || score(p) < best.sc)) best = { p, k, sc: score(p) }; };
+    pool.forEach((p, i) => { if (!taken.has(i)) look(p, i); });
+    spare.forEach((p, j) => { if (!usedSpare.has(j)) look(p, 'spare' + j); });
+    if (!best) continue;
+    let i = best.k;
+    if (typeof i === 'string') { usedSpare.add(Number(i.slice(5))); pool.push(best.p); i = pool.length - 1; }
+    taken.add(i);
+    repl.set(B.path, spotLeaf(best.p, i, t));
+  }
+  if (!repl.size) return drop();
+  planInput = { ...input, pool };
+  const filled = graftLeaves(tree, repl), left = buys.length - repl.size;
+  if (!fromRetry) return { out: { ...out, result: filled, filled: repl.size }, retry };
+  if (!left) return { out: { ...retry, result: filled, filled: repl.size }, retry: null };
+  return noBuy ? { out, retry: null } : { out, retry: { ...retry, result: filled, filled: repl.size } };
 }
 const lostText = (lost) => andList(lost.map((L) => { const s = L.r.node.p.src; return `${s.gender === 'F' ? '♀ ' : s.gender === 'M' ? '♂ ' : ''}${s.species}`; }));
 const betterBtn = '<button class="linkbtn" type="button" id="plan-better">Look for a better plan</button>';
@@ -3257,9 +3385,32 @@ let typing = false;
 const isField = (el) => el && el.matches && el.matches('input:not([type=checkbox]):not([type=radio]), select, textarea');
 document.addEventListener('focusin', (e) => { if (isField(e.target)) { typing = true; syncToPlan(); } });
 document.addEventListener('focusout', (e) => { if (isField(e.target)) { typing = false; setTimeout(syncToPlan, 0); } });
+// The loading cover over the plan: shown while #plan-status has its spinner (Planning, Checking deeper, Updating the plan),
+// after a short wait so a quick update doesn't flash it. It sits below the panel head so Copy link/code stay usable.
+document.documentElement.style.setProperty('--logo', `url("${document.querySelector('.logo').src}")`);
+let planLoadT = 0;
+new MutationObserver(() => {
+  const on = !!$('plan-status').querySelector('.spin');
+  clearTimeout(planLoadT);
+  if (!on) { $('results-panel').classList.remove('is-loading'); return; }
+  $('plan-load-sub').textContent = $('plan-status').textContent.trim() + '…';
+  planLoadT = setTimeout(() => {
+    const head = $('results-panel').querySelector('.panel-head');
+    $('plan-load').style.top = `${head.offsetTop + head.offsetHeight}px`;
+    $('results-panel').classList.add('is-loading');
+  }, 200);
+}).observe($('plan-status'), { childList: true, subtree: true, characterData: true });
 toPlan.addEventListener('click', () => $('results-panel').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
 new MutationObserver(syncToPlan).observe($('results'), { childList: true });
 if ('IntersectionObserver' in window) new IntersectionObserver((es) => { planInView = es[0].isIntersecting; syncToPlan(); }).observe($('results-panel'));
+// Breeding plan card: stays pinned beside the form while it fits on screen; a longer plan grows to its full
+// length and scrolls with the page instead of scrolling inside a window-high card.
+(() => {
+  const panel = $('results-panel');
+  const fit = () => { panel.classList.toggle('tall', panel.scrollHeight > window.innerHeight - 24); };
+  if ('ResizeObserver' in window) { const ro = new ResizeObserver(fit); for (const el of panel.children) ro.observe(el); }
+  window.addEventListener('resize', fit); fit();
+})();
 let view = 'steps';
 // ---------- other Pokémon for a "Buy or catch" step ----------
 // A bought mother passes her species on to the egg, so whatever stands in for her has to breed with her partner
@@ -3345,14 +3496,15 @@ function leafCard(r, hold, lost) {
     const p = n.p.src;
     const tags = [];
     if (p.nature) tags.push(p.nature);
-    if (p.ability) tags.push(p.ability);
+    // a Pokémon that passes the goal's ability from another slot name (a Justified Lucario for a Prankster Riolu)
+    if (p.ability) tags.push(n.p.abil && state.target.ability && p.ability !== state.target.ability ? `${p.ability}, passes on ${state.target.ability}` : p.ability);
     if (p.moves && p.moves.length) tags.push(...p.moves);
     const fresh = obtainNote && obtainNote.job === jobId && (p.boxId ? p.boxId === obtainNote.boxId : state.mons[p.row - 1] && state.mons[p.row - 1].id === obtainNote.id);
     const at = p.boxId && !p.spent ? findMon(p.boxId) : null;
     const egg = p.hatched && luckEntries().some((e) => e.id === p.hatched && e.egg);
     const where = p.hatched ? (egg ? 'your egg, not hatched yet' : 'you hatched it') : p.boxId ? (p.spent ? 'from your box, used' : at ? `in <button class="linkbtn" type="button" data-show-mon="${esc(p.boxId)}" title="Show it in My box">${esc(box.boxes[at.b].name)}, ${spotText(at.s, true)}</button>` : 'in your box') : `your #${p.row}`;
     const nick = p.boxId && boxNick(p.boxId);
-    return `<div class="card${fresh ? ' fresh' : ''}"><div class="who${p.alpha ? ' alpha' : ''}">${sprite(p.species, 2, p.costume)}<span class="name">${gSym(p.gender)} ${p.shiny ? SHINY_STAR : ''}${p.alpha ? ALPHA_MARK : ''}${p.costume ? `${costumeTag(p.costume)} ` : ''}${esc(p.species)}${nick ? ` “${esc(nick)}”` : ''}${p.ot && state.target.shiny && state.target.ot ? ' <span class="tip-ot" title="Caught by you: the egg keeps your OT">OT</span>' : ''} <span class="muted small nobr where"${egg ? ` data-egg-of="${esc(p.hatched)}"` : ''}><span class="dot">· </span>${where}</span></span></div>${ivChips(r.iv, lost)}${tags.length ? `<div class="tags">${tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>` : ''}${hold || p.species !== state.target.species ? evolveNote(p.species) : ''}${hold ? `<span class="hold">${hold}</span>` : ''}</div>`;
+    return `<div class="card${fresh ? ' fresh' : ''}"><div class="who${p.alpha ? ' alpha' : ''}">${sprite(p.species, 2, p.costume, !!p.shiny)}<span class="name">${gSym(p.gender)} ${p.shiny ? SHINY_STAR : ''}${p.alpha ? ALPHA_MARK : ''}${p.costume ? `${costumeTag(p.costume)} ` : ''}${esc(p.species)}${nick ? ` “${esc(nick)}”` : ''}${p.ot && state.target.shiny && state.target.ot ? ' <span class="tip-ot" title="Caught by you: the egg keeps your OT">OT</span>' : ''} <span class="muted small nobr where"${egg ? ` data-egg-of="${esc(p.hatched)}"` : ''}><span class="dot">· </span>${where}</span></span></div>${ivChips(r.iv, lost)}${tags.length ? `<div class="tags">${tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>` : ''}${hold || p.species !== state.target.species ? evolveNote(p.species, p.nature) : ''}${hold ? `<span class="hold">${hold}</span>` : ''}</div>`;
   }
   if (n.t === 'buy') {
     // a father ('C') can be any species that shares an egg group; a mother passes on her species
@@ -3382,7 +3534,7 @@ function pullHtml(order) {
   if (!picks.length) return `<p class="small muted">The Pokémon this plan uses from your box ${usedNote.replace(/^\d+ are all /, 'are all ')}</p>`;
   picks.sort((x, y) => x.b - y.b || x.s - y.s);
   const boxes = [...new Set(picks.map((x) => x.b))];
-  const icon = (m) => sprite(m.species, 1, m.costume).replace(' role="img"', ' aria-hidden="true"');
+  const icon = (m) => sprite(m.species, 1, m.costume, !!m.shiny).replace(' role="img"', ' aria-hidden="true"');
   const ivText = (m) => { const k = m.ivs.filter((v) => v === 31).length; return k === 6 ? '6×31' : k ? `31 ${STAT_LABEL.filter((_, i) => m.ivs[i] === 31).join('/')}` : ''; };
   const maps = boxes.map((b) => {
     const mine = picks.filter((x) => x.b === b), at = new Map(mine.map((x) => [x.s, x])), slots = box.boxes[b].slots;
@@ -3418,12 +3570,30 @@ document.addEventListener('click', (e) => {
   sl.focus({ preventScroll: true });
   boxSay(`${pullName(at.mon)} is in ${box.boxes[at.b].name}, ${spotText(at.s)}.`, () => { setView('planner'); window.scrollTo(0, y); }, 'Back to the plan');
 });
+// The goal's ability as this species of its line has it: abilities pass by slot, so a Prankster Riolu line
+// hatches Riolu with Prankster, and a Riolu egg from a Justified Lucario is Prankster too.
+const abilityFor = (species) => dex.abilityAs(state.target.species, state.target.ability, species) || state.target.ability;
+// Babies that evolve by friendship (PokeMMO Wiki, Friendship: level up at 87% friendship or more), and when.
+const FRIENDSHIP_EVO = { Pichu: '', Cleffa: '', Igglybuff: '', Togepi: '', Azurill: '', Budew: 'in the day', Chingling: 'at night', Riolu: 'in the day', Munchlax: '' };
+// The berries a nature likes and hates for friendship (PokeMMO Wiki, Friendship; berries work after the Elite 4,
+// and the EV-lowering ones raise friendship only while that EV is 0, as on a freshly hatched egg). By stat: + liked, - hated.
+const FRIEND_BERRIES = { 1: 'Tamato, Pomeg, Figy', 2: 'Grepa, Iapapa', 3: 'Wiki, Kelpsy', 4: 'Aguav, Hondew', 5: 'Mago, Qualot' };
+function friendshipTip(nature) {
+  const fx = NATURE_FX[nature];
+  const berries = !nature ? 'Berries its nature likes raise it (see Friendship on the PokeMMO Wiki); hated ones lower it'
+    : fx ? `${nature} likes ${FRIEND_BERRIES[fx[0]]} Berries (they raise it) and hates ${FRIEND_BERRIES[fx[1]]} (they lower it)`
+    : `${nature} likes any berry`;
+  return `Raise friendship to 87%, then level it up. A Soothe Bell, walking, levels, vitamins and the Pokémon Groomer help. ${berries}. Berries work once you've beaten the Elite 4.`;
+}
 // Babies can't breed until they evolve: a note on any card that goes into a breed as a baby.
-function evolveNote(species) {
+function evolveNote(species, nature) {
   const into = dex.evolveInto(species);
   if (!into) return '';
   const names = into.length > 1 ? `${into.slice(0, -1).join(', ')} or ${into[into.length - 1]}` : into[0];
-  return `<span class="evo-note">Evolve into ${esc(names)} before breeding</span>`;
+  const s = sp(species), fr = s && FRIENDSHIP_EVO[s.n];
+  if (fr == null) return `<span class="evo-note">Evolve into ${esc(names)} before breeding</span>`;
+  const fx = nature && NATURE_FX[nature], likes = !nature ? 'Feed it berries its nature likes' : fx ? `${nature} likes ${FRIEND_BERRIES[fx[0]]} Berries` : `${nature} likes any berry`;
+  return `<span class="evo-note" title="${esc(friendshipTip(nature))}">Evolve into ${esc(names)} before breeding: level it up${fr ? ` ${fr}` : ''} at 87% friendship. ${esc(likes)}.</span>`;
 }
 // Two ticks per breed: Egg once the parents are in the Daycare, Hatched once the egg has hatched.
 const doneRow = (num) => `<div class="done-row"><span class="step-state" data-state="${num}"></span><span class="done-end"><button class="linkbtn luck-open" type="button" data-luck-open="${num}" title="Tell the planner the nature and IVs it really hatched with" hidden>Got a lucky roll?</button><span class="done-checks"><label class="check" title="Tick when you've left the parents at the Daycare"><input type="checkbox" data-egg="${num}"> Egg</label><label class="check" title="Tick when the egg has hatched"><input type="checkbox" data-done="${num}"> Hatched</label></span></span></div>`;
@@ -3440,9 +3610,9 @@ function childCard(r, isFinal, num, hold, check) {
   const n = r.node, alpha = bredFlag(r, 'alpha'), shiny = bredFlag(r, 'shiny');
   const tags = [];
   if (n.nat) tags.push(esc(state.target.nature));
-  if (n.abil) tags.push(esc(state.target.ability));
+  if (n.abil) tags.push(esc(abilityFor(n.baby || dex.hatchName(n.line, n.gender))));
   if (n.mv) tags.push(...bredMoves().map(esc));
-  return `<div class="card ${isFinal ? 'result' : ''}"><div class="who${alpha ? ' alpha' : ''}">${n.baby ? sprite(n.baby) : n.cos ? sprite(dex.hatchName(n.line, n.gender), 2, state.target.costume) : hatchSprite(n.line, n.gender)}<span class="name">${gSym(n.gender)} ${shiny ? SHINY_STAR : ''}${alpha ? ALPHA_MARK : ''}${n.cos ? `${costumeTag(state.target.costume)} ` : ''}${esc(n.baby || hatchLabel(n.line, n.gender))}${n.ot ? ' <span class="tip-ot" title="Keeps your OT">OT</span>' : ''} <span class="muted small nobr">· breed ${num}</span></span></div>${ivChips(r.iv)}${tags.length ? `<div class="tags">${tags.map((x) => `<span class="tag">${x}</span>`).join('')}</div>` : ''}${isFinal ? '' : evolveNote(n.baby || dex.hatchName(n.line, n.gender))}${hold ? `<span class="hold">${hold}</span>` : ''}${check ? doneRow(num) : ''}</div>`;
+  return `<div class="card ${isFinal ? 'result' : ''}"><div class="who${alpha ? ' alpha' : ''}">${n.baby ? sprite(n.baby, 2, '', shiny) : n.cos ? sprite(dex.hatchName(n.line, n.gender), 2, state.target.costume, shiny) : sprite(dex.hatchName(n.line, n.gender), 2, '', shiny)}<span class="name">${gSym(n.gender)} ${shiny ? SHINY_STAR : ''}${alpha ? ALPHA_MARK : ''}${n.cos ? `${costumeTag(state.target.costume)} ` : ''}${esc(n.baby || hatchLabel(n.line, n.gender))}${n.ot ? ' <span class="tip-ot" title="Keeps your OT">OT</span>' : ''} <span class="muted small nobr">· breed ${num}</span></span></div>${ivChips(r.iv)}${tags.length ? `<div class="tags">${tags.map((x) => `<span class="tag">${x}</span>`).join('')}</div>` : ''}${isFinal ? '' : evolveNote(n.baby || dex.hatchName(n.line, n.gender), n.nat ? state.target.nature : '')}${hold ? `<span class="hold">${hold}</span>` : ''}${check ? doneRow(num) : ''}</div>`;
 }
 function numberBreeds(res) {
   const order = [];
@@ -3491,7 +3661,7 @@ function renderSteps(order, final) {
     return `<li data-breed="${r.num}"><span class="stepno">${r.num}</span><div class="stepbody">
       ${doneRow(r.num)}
       <div class="pair">${cardFor(n.a, itemFor(n, 'a'), final, lostStats(r, n.a))}<span class="x">×</span>${cardFor(n.b, itemFor(n, 'b'), final, lostStats(r, n.b))}</div>
-      <div class="outcome">Hatches ${gSym(n.gender)} <b style="color:var(--ink)">${n.cos ? `${esc(state.target.costume)} ` : ''}${esc(n.baby || hatchLabel(n.line, n.gender))}</b> with ${r.iv.some((v, i) => Planner.meets(v, state.target.ivs[i])) ? STAT_LABEL.filter((_, i) => Planner.meets(r.iv[i], state.target.ivs[i])).map((l) => `<b class="ink">${state.target.ivs[STAT_LABEL.indexOf(l)] === 0 ? '0 ' : ''}${l}</b>`).join(', ') + ' locked' : 'no locked IVs'}${n.nat ? `, ${esc(state.target.nature)}` : ''}${n.abil ? `, ${esc(state.target.ability)} (chance)` : ''}. ${gPick ? gPick[0].toUpperCase() + gPick.slice(1) + '. ' : ''}${usedIn} <button class="linkbtn" type="button" data-egg-odds="${r.num}">Egg odds</button></div>
+      <div class="outcome">Hatches ${gSym(n.gender)} <b style="color:var(--ink)">${n.cos ? `${esc(state.target.costume)} ` : ''}${esc(n.baby || hatchLabel(n.line, n.gender))}</b> with ${r.iv.some((v, i) => Planner.meets(v, state.target.ivs[i])) ? STAT_LABEL.filter((_, i) => Planner.meets(r.iv[i], state.target.ivs[i])).map((l) => `<b class="ink">${state.target.ivs[STAT_LABEL.indexOf(l)] === 0 ? '0 ' : ''}${l}</b>`).join(', ') + ' locked' : 'no locked IVs'}${n.nat ? `, ${esc(state.target.nature)}` : ''}${n.abil ? `, ${esc(abilityFor(n.baby || dex.hatchName(n.line, n.gender)))} (chance)` : ''}. ${gPick ? gPick[0].toUpperCase() + gPick.slice(1) + '. ' : ''}${usedIn} <button class="linkbtn" type="button" data-egg-odds="${r.num}">Egg odds</button></div>
       ${wasteNotes(r)}${luck}
     </div></li>`;
   }).join('')}</ol>`;
@@ -3507,11 +3677,11 @@ function renderTreeWithHold(r, final, hold) {
 }
 
 function tally(res) {
-  const t = { braces: [0, 0, 0, 0, 0, 0], ever: 0, incense: [], gender: 0, genderCount: 0, buys: [], owned: 0 };
+  const t = { braces: [0, 0, 0, 0, 0, 0], ever: 0, incense: [], gender: 0, genderCount: 0, buys: [], owned: 0, dittos: 0 };
   (function walk(r) {
     const n = r.node;
-    if (n.t === 'own') { t.owned++; return; }
-    if (n.t === 'buy') { t.buys.push(r); return; }
+    if (n.t === 'own') { t.owned++; if (n.p && n.p.isDitto) t.dittos++; return; }
+    if (n.t === 'buy') { t.buys.push(r); if (n.ditto) t.dittos++; return; }
     if (n.bA >= 0) t.braces[n.bA]++;
     if (n.bB >= 0) t.braces[n.bB]++;
     if (n.nat) t.ever++;
@@ -3526,6 +3696,7 @@ function showResult(out, retry) {
   $('plan-status').textContent = '';
   const box = $('results');
   if (out.error) { box.innerHTML = `<div class="notice"><strong>Can't plan this.</strong> ${esc(out.error)}</div>`; return; }
+  ({ out, retry } = fillBuys(out, retry));
   let res = out.result, head = '';
   if (!res) {
     if (retry && retry.result) {
@@ -3537,7 +3708,9 @@ function showResult(out, retry) {
       // 0 IVs are never bought, so they have to come from your own Pokémon
       const zeros = STAT_LABEL.filter((_, i) => t.ivs[i] === 0 && !(planInput && planInput.pool.some((p) => p.ivs[i] === 0)));
       if (zeros.length) why.push(`a Pokémon with ${zeros.map((l) => `0 ${l}`).join(' and ')} that can breed into it (a 0 IV can't be bought here, so it has to come from your own Pokémon; a Ditto with it works for any line)`);
-      if (t.ability) why.push(`a parent of the ${esc(t.species)} line with ${esc(t.ability)} (it must come from the mother side)`);
+      if (t.ability) why.push(sp(t.species) && sp(t.species).h === t.ability
+        ? `a Pokémon of the ${esc(t.species)} line with its hidden ability (${esc(t.ability)}, or the hidden ability of the species it is, like a Justified Lucario for a Prankster Riolu): a mother, a father bred with a mother of the line, or one bred with Ditto`
+        : `a parent of the ${esc(t.species)} line with ${esc(t.ability)} (it must come from the mother side)`);
       const bred = bredMoves(), withTm = bred.filter(tmOf);
       if (bred.length) why.push(`a parent that knows ${bred.map(esc).join(', ')}${withTm.length ? ` (or tick "Teach ${esc(withTm[0])} with the TM instead" under your goal)` : ''}`);
       if (t.nature) why.push(`${/^[AEIOU]/.test(t.nature) ? 'an' : 'a'} ${esc(t.nature)} parent${state.useBox && state.boxOnly ? ' in your box' : ', or allow buying one'}`);
@@ -3567,7 +3740,14 @@ function showResult(out, retry) {
   markUps(res);
   const t = tally(res);
   // GTL buys ticked (and allowed) but the plan buys nothing: say so, so it doesn't look like the ticks were ignored
-  if (planInput && planInput.opts && planInput.opts.buy && !t.buys.length)
+  // "Use mostly Dittos" is on but the plan has none: say why
+  if (planInput && planInput.opts && planInput.opts.ditto && !t.dittos && res.node.t === 'breed') {
+    const o = planInput.opts, have = planInput.pool.some((p) => p.isDitto), canBuy = o.buy && (o.buyIV || []).length > 0;
+    head += `<p class="muted small buy-none">"Use mostly Dittos" is on, but ${have || canBuy ? 'no Ditto partner works here without more breeds (a Ditto can\'t pass on the species, egg moves, the ability or a costume, and one bought has at most the 31s you ticked)' : `there's no Ditto in your Pokémon${state.useBox ? ' or box' : ''} and no "Any nature" GTL buy is ticked, so the plan has none to use`}.</p>`;
+  }
+  const filledN = out.filled || (retry && !out.result && retry.filled) || 0;
+  if (filledN) head += `<p class="muted small buy-none">${filledN === 1 ? 'A Pokémon' : `${filledN} Pokémon`} from your box ${filledN === 1 ? 'fills a spot' : 'fill spots'} the plan would otherwise buy. The search only looks at your best 63, so ${filledN === 1 ? 'it was' : 'they were'} added after.</p>`;
+  if (planInput && planInput.opts && planInput.opts.buy && !t.buys.length && !filledN)
     head += `<p class="muted small buy-none">GTL buys are ticked, but buying wouldn't make this plan ${planInput.opts.mode === 'cost' ? 'cheaper' : 'shorter'}${planInput.opts.protect ? ' (counting your Pokémon at half their worth)' : ''}, so it uses only your Pokémon.</p>`;
   const braceCount = t.braces.reduce((a, b) => a + b, 0);
   const P = state.prices;
@@ -4164,6 +4344,13 @@ function showCostAlt(res, alt) {
   if (!el || saves < 1000) return;
   const how = more > 0 ? `with ${more === 1 ? 'one more breed' : `${more} more breeds`}` : more < 0 ? `and ${-more === 1 ? 'one breed' : `${-more} breeds`} fewer` : 'with the same number of breeds';
   el.innerHTML = `<b>Lowest cost saves <span class="money">${money(saves)}</span></b> ${how} (${alt.breeds} breed${alt.breeds === 1 ? '' : 's'}, ${money(alt.cost)} in total). <button class="linkbtn" type="button" id="cost-alt-go">Switch to Lowest cost</button>`;
+  // same breeds with "Use mostly Dittos" on: the money goes on the Dittos it prefers, so offer to turn that off instead
+  if (state.ditto && !more) {
+    el.innerHTML = `<b>Fewer Dittos would save <span class="money">${money(saves)}</span></b> with the same number of breeds (${money(alt.cost)} in total). <button class="linkbtn" type="button" id="cost-alt-go">Turn off "Use mostly Dittos"</button>`;
+    el.hidden = false;
+    $('cost-alt-go').onclick = () => { state.ditto = false; $('ditto-pref').checked = false; $('ditto-note').hidden = true; bcBoxChanged(); changed(); };
+    return;
+  }
   el.hidden = false;
   $('cost-alt-go').onclick = () => { state.mode = 'cost'; $('mode').value = 'cost'; changed(); };
 }
@@ -4597,7 +4784,7 @@ function renderBox() {
     const k = n31(m), name = m.nick || m.species;
     if (m.egg) return `<button type="button" class="slot egg" data-slot="${s}" draggable="true" aria-pressed="${on}" aria-label="${esc(`${name} egg`)}">${EGG_ICON}${sprite(m.species, 1).replace(' role="img"', ' aria-hidden="true"')}</button>`;
     return `<button type="button" class="slot${m.alpha ? ' alpha' : ''}${m.shiny ? ' shiny' : ''}${m.noBreed ? ' nob' : ''}" data-slot="${s}" draggable="true" aria-pressed="${on}" aria-label="${esc(`${m.shiny ? 'Shiny ' : ''}${m.alpha ? 'Alpha ' : ''}${m.costume ? `${m.costume} ` : ''}${name}${m.level ? `, level ${m.level}` : ''}${m.gender === 'F' ? ', female' : m.gender === 'M' ? ', male' : ''}${k ? `, ${k}×31` : ''}${hasHA(m) ? ', hidden ability' : ''}${m.noBreed ? ', not used for breeding' : ''}`)}">`
-      + `${sprite(m.species, 2, m.costume).replace(' role="img"', ' aria-hidden="true"')}${m.noBreed ? NOB_MARK : ''}${m.shiny ? SHINY_MARK : ''}${k ? `<span class="n31">${k}×31</span>` : ''}${m.level ? `<span class="lv">Lv${m.level}</span>` : ''}${hasHA(m) ? HA_ICON : ''}${m.costume ? COSTUME_MARK : ''}${m.gender === 'F' || m.gender === 'M' ? `<span class="g">${gSym(m.gender)}</span>` : ''}</button>`;
+      + `${sprite(m.species, 2, m.costume, !!m.shiny).replace(' role="img"', ' aria-hidden="true"')}${m.noBreed ? NOB_MARK : ''}${m.shiny ? SHINY_MARK : ''}${k ? `<span class="n31">${k}×31</span>` : ''}${m.level ? `<span class="lv">Lv${m.level}</span>` : ''}${hasHA(m) ? HA_ICON : ''}${m.costume ? COSTUME_MARK : ''}${m.gender === 'F' || m.gender === 'M' ? `<span class="g">${gSym(m.gender)}</span>` : ''}</button>`;
   }).join('');
   try { localStorage.setItem(BOX_KEY + '-at', String(box.cur)); } catch (e) {}
   renderBoxStats();
@@ -4617,7 +4804,7 @@ function monSummary(m) {
     ['Egg moves', m.moves.length ? m.moves.map(esc).join(', ') : '<span class="muted">None</span>'],
   ];
   if (s) rows.push(['Egg group', esc(monGroups(s) || 'None')], ['Type', esc(s.t.join(' / '))]);
-  return `<div class="tip-head">${sprite(m.species, 1, m.costume)}<b>${gSym(m.gender)} ${m.alpha ? ALPHA_MARK : ''}${esc(m.nick || m.species)}</b>${m.nick ? `<span class="muted small">${esc(m.species)}</span>` : ''}${m.level ? `<span class="muted small">Lv. ${m.level}</span>` : ''}${m.shiny ? '<span class="tip-shiny">Shiny</span>' : ''}${m.ot ? '<span class="tip-ot" title="Caught by you">OT</span>' : ''}${m.alpha ? '<span class="tip-alpha">Alpha</span>' : ''}${costumeTag(m.costume)}</div>`
+  return `<div class="tip-head">${sprite(m.species, 1, m.costume, !!m.shiny)}<b>${gSym(m.gender)} ${m.alpha ? ALPHA_MARK : ''}${esc(m.nick || m.species)}</b>${m.nick ? `<span class="muted small">${esc(m.species)}</span>` : ''}${m.level ? `<span class="muted small">Lv. ${m.level}</span>` : ''}${m.shiny ? '<span class="tip-shiny">Shiny</span>' : ''}${m.ot ? '<span class="tip-ot" title="Caught by you">OT</span>' : ''}${m.alpha ? '<span class="tip-alpha">Alpha</span>' : ''}${costumeTag(m.costume)}</div>`
     + (benched(box.boxes[box.cur], m) ? `<p class="small tip-nob">${m.noBreed ? 'Not used for breeding' : 'Its box isn\'t used for breeding'}: the planner and Build center leave it out.</p>` : '')
     + `<div class="tip-ivs">${ivs}</div>` + rows.map(([k, v]) => `<div class="tip-row"><span>${k}</span><span>${v}</span></div>`).join('');
 }
@@ -4687,7 +4874,7 @@ function renderDraft() {
   const moveTo = !boxDraft.isNew && box.boxes.length > 1
     ? `<label class="f">Move to<select id="bx-moveto"><option value="">Keep it here</option>${box.boxes.map((b, i) => (i === boxDraft.b ? '' : `<option value="${i}" ${b.slots.includes(null) ? '' : 'disabled'}>${esc(b.name)}${b.slots.includes(null) ? '' : ' (full)'}</option>`)).join('')}</select></label>` : '';
   ed.innerHTML = `
-    <div class="edit-who"><span id="bx-spr">${sprite(m.species, 2, m.costume)}</span>
+    <div class="edit-who"><span id="bx-spr"${m.alpha ? ' class="alpha"' : ''}>${sprite(m.species, 2, m.costume, !!m.shiny)}</span>
       <label class="f" style="flex:1">Species<input type="text" id="bx-species" data-combo="species" role="combobox" aria-autocomplete="both" aria-expanded="false" aria-controls="combo-list" autocomplete="off" spellcheck="false" placeholder="Type a Pokémon" value="${esc(m.species)}"></label></div>
     <p class="small mon-warn" id="bx-warn" ${warn ? '' : 'hidden'}>${esc(warn)}</p>
     <div class="edit-grid">
@@ -4726,7 +4913,7 @@ function draftValue(el, value) {
   if (kind === 'nature') { m.nature = value; return; }
   if (value === m.species) return;
   m.species = value; m.ability = '';
-  $('bx-spr').innerHTML = sprite(value, 2);
+  $('bx-spr').innerHTML = sprite(value, 2, '', !!m.shiny);
   $('bx-gender').innerHTML = draftGenderOptions();
   $('bx-ability').innerHTML = draftAbilityOptions();
   boxDraft.mon.costume = okCostume(boxDraft.mon.species, boxDraft.mon.costume);
@@ -4814,12 +5001,12 @@ $('box-edit').addEventListener('change', (e) => {
   if (!boxDraft) return;
   if (e.target.id === 'bx-gender') boxDraft.mon.gender = e.target.value;
   if (e.target.id === 'bx-ability') boxDraft.mon.ability = e.target.value;
-  if (e.target.id === 'bx-alpha') boxDraft.mon.alpha = e.target.checked;
+  if (e.target.id === 'bx-alpha') { boxDraft.mon.alpha = e.target.checked; $('bx-spr').classList.toggle('alpha', e.target.checked); }
   if (e.target.id === 'bx-ot') boxDraft.mon.ot = e.target.checked;
   if (e.target.id === 'bx-egg') boxDraft.mon.egg = e.target.checked;
   if (e.target.id === 'bx-nobreed') boxDraft.mon.noBreed = e.target.checked;
-  if (e.target.id === 'bx-shiny') boxDraft.mon.shiny = e.target.checked;
-  if (e.target.id === 'bx-costume') { boxDraft.mon.costume = e.target.value; $('bx-spr').innerHTML = sprite(boxDraft.mon.species, 2, boxDraft.mon.costume); }
+  if (e.target.id === 'bx-shiny') { boxDraft.mon.shiny = e.target.checked; $('bx-spr').innerHTML = sprite(boxDraft.mon.species, 2, boxDraft.mon.costume, e.target.checked); }
+  if (e.target.id === 'bx-costume') { boxDraft.mon.costume = e.target.value; $('bx-spr').innerHTML = sprite(boxDraft.mon.species, 2, boxDraft.mon.costume, !!boxDraft.mon.shiny); }
 });
 $('box-edit').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.matches('#bx-nick, #bx-level, #bx-copies, .ivnum input')) { e.preventDefault(); saveDraft(); }
@@ -6269,14 +6456,15 @@ function sameBoxName(game, mine) {
   const a = n(game), b = n(mine);
   return a === b || (a.length >= 1 && b.length === a.length + 1 && b[0] === '1' && b.slice(1) === a);
 }
-// One line of what a Pokémon is: its IVs, nature, ability and egg moves.
-const monBits = (m) => m.egg ? `<span class="imp-ivs">Egg</span>${m.moves.length ? ` <span class="meta">${m.moves.map(esc).join(', ')}</span>` : ''}` : `<span class="imp-ivs">${m.ivs.map((v) => (v == null ? '–' : v)).join('/')}</span> <span class="meta">${[m.nature || 'no nature', m.ability || 'no ability', ...(m.moves.length ? [m.moves.join(', ')] : [])].map(esc).join(' · ')}</span>`;
+// One line of what a Pokémon is: its IVs, nature, ability and egg moves. A hidden ability gets the game's diamond.
+const abilBit = (m) => (!m.ability ? 'no ability' : hasHA(m) ? `${HA_ICON}${esc(m.ability)} (hidden)` : esc(m.ability));
+const monBits = (m) => m.egg ? `<span class="imp-ivs">Egg</span>${m.moves.length ? ` <span class="meta">${m.moves.map(esc).join(', ')}</span>` : ''}` : `<span class="imp-ivs">${m.ivs.map((v) => (v == null ? '–' : v)).join('/')}</span> <span class="meta">${[esc(m.nature || 'no nature'), abilBit(m), ...(m.moves.length ? [esc(m.moves.join(', '))] : [])].join(' · ')}</span>`;
 const monName = (m) => `${m.egg ? '' : gSym(m.gender) + ' '}${esc(m.nick || m.species)}${m.egg ? ' egg' : ''}${m.shiny ? ' <span class="tip-shiny">Shiny</span>' : ''}${m.costume ? ` ${costumeTag(m.costume)}` : ''}${m.alpha ? ' <span class="tip-alpha">Alpha</span>' : ''}${m.level ? ` <span class="muted small">Lv. ${m.level}</span>` : ''}`;
 function rescanRow(c, i) {
   if (c.iv) {
     const st = STAT_LABEL[c.iv.i];
     return `<li class="imp-row"><input type="checkbox" data-imp="${i}" ${c.on ? 'checked' : ''} aria-label="Spot ${c.slot + 1}: set ${st} to ${c.iv.now}">`
-      + `<span>${sprite(c.old.species, 1, c.old.costume)}</span><span class="imp-what"><span class="muted small">Spot ${c.slot + 1}</span> <b>${monName(c.old)}: ${st} read as ${c.iv.now}, your box has ${c.iv.was}</b><br>${monBits(c.old)}`
+      + `<span>${sprite(c.old.species, 1, c.old.costume, !!c.old.shiny)}</span><span class="imp-what"><span class="muted small">Spot ${c.slot + 1}</span> <b>${monName(c.old)}: ${st} read as ${c.iv.now}, your box has ${c.iv.was}</b><br>${monBits(c.old)}`
       + `<br><span class="muted small">Everything else matches, so it's most likely a misread and stays as it is. Tick it if your box is the one that's wrong.</span></span></li>`;
   }
   // a Pokémon kept from the box (the same one, or moved) takes the costume the reader saw on it
@@ -6293,7 +6481,7 @@ function rescanRow(c, i) {
     : c.read.glimpse && c.old ? '<br><span class="muted small">The cursor only passed over this spot, so this may be a misread and is left unticked. Tick it if it really changed, or go back and rest the cursor on it.</span>' : '';
   const probs = c.read && c.read.problems.length ? `<br><span class="mon-warn small">${esc(c.read.problems.join(' '))}</span>` : '';
   return `<li class="imp-row${probs ? ' warn' : ''}"><input type="checkbox" data-imp="${i}" ${c.on ? 'checked' : ''} aria-label="Spot ${c.slot + 1}: ${esc(c.read ? (m.nick || m.species) : 'take out ' + (c.old.nick || c.old.species))}">`
-    + `<span class="${c.read ? '' : 'was'}">${sprite(m.species, 1, m.costume)}</span><span class="imp-what"><span class="muted small">Spot ${c.slot + 1}</span> <b>${what}</b><br>${monBits(m)}${was}${note}${probs}</span></li>`;
+    + `<span class="${c.read ? '' : 'was'}">${sprite(m.species, 1, m.costume, !!m.shiny)}</span><span class="imp-what"><span class="muted small">Spot ${c.slot + 1}</span> <b>${what}</b><br>${monBits(m)}${was}${note}${probs}</span></li>`;
 }
 function renderRescan(rev) {
   const r = imp.rescan, on = imp.review.filter((x) => x.on).length, n = imp.review.filter((x) => !x.iv).length, ivs = imp.review.length - n;
@@ -6375,21 +6563,23 @@ function passedSpots(visited, here) {
   return out;
 }
 const spotList = (list) => (list.length === 1 ? `spot ${list[0] + 1}` : `spots ${list.slice(0, -1).map((s) => s + 1).join(', ')} and ${list[list.length - 1] + 1}`);
+// the game's hidden ability diamond on a spot whose Pokémon has its hidden ability, so it can pass it on
+const mapHA = (m) => (m && !m.egg && hasHA(m) ? HA_ICON : '');
 // old: the slots of the box being rescanned, shown faded where nothing has been read yet; gone: the spots of
 // those that are empty in the game now.
 function impMap(cells, missed, here, old, gone) {
   return `<div class="imp-map" aria-hidden="true">${Array.from({ length: BOX_SIZE }, (_, s) => {
     const r = cells.get(s), at = s === here ? ' here' : '', o = old && old[s];
-    if (o && gone.has(s) && !missed.includes(s)) return `<span class="old gone${at}"${mapMark(o)}>${sprite(o.species, 0.7, o.costume)}</span>`;
-    if (o && !r && !missed.includes(s)) return `<span class="old${at}"${mapMark(o)}>${sprite(o.species, 0.7, o.costume)}</span>`;
-    return missed.includes(s) ? `<span class="miss${at}"></span>` : !r ? `<span class="${at.trim()}"></span>` : !r.read ? `<span class="${r.egg ? 'egg' : 'seen'}${at}"></span>` : `<span class="got${r.read.problems.length ? ' bad' : ''}${at}"${mapMark(r.read.mon)}${r.read.mon.costume ? ` title="${esc(r.read.mon.costume)} ${esc(r.read.mon.species)}"` : ''}>${sprite(r.read.mon.species, 0.7, r.read.mon.costume)}</span>`;
+    if (o && gone.has(s) && !missed.includes(s)) return `<span class="old gone${at}"${mapMark(o)}>${sprite(o.species, 0.7, o.costume, !!o.shiny)}${mapHA(o)}</span>`;
+    if (o && !r && !missed.includes(s)) return `<span class="old${at}"${mapMark(o)}>${sprite(o.species, 0.7, o.costume, !!o.shiny)}${mapHA(o)}</span>`;
+    return missed.includes(s) ? `<span class="miss${at}"></span>` : !r ? `<span class="${at.trim()}"></span>` : !r.read ? `<span class="${r.egg ? 'egg' : 'seen'}${at}"></span>` : `<span class="got${r.read.problems.length ? ' bad' : ''}${at}"${mapMark(r.read.mon)}${r.read.mon.costume ? ` title="${esc(r.read.mon.costume)} ${esc(r.read.mon.species)}"` : ''}>${sprite(r.read.mon.species, 0.7, r.read.mon.costume)}${mapHA(r.read.mon)}</span>`;
   }).join('')}</div>`;
 }
 function impRow(it, i) {
   const m = it.mon, ivs = m.egg ? 'Egg' : m.ivs.map((v) => (v == null ? '–' : v)).join('/');
-  const bits = (m.egg ? ['IVs, nature and ability show once it hatches', ...(m.moves.length ? [m.moves.join(', ')] : [])] : [m.nature || 'no nature', m.ability || 'no ability', ...(m.moves.length ? [m.moves.join(', ')] : [])]).map(esc).join(' · ');
+  const bits = (m.egg ? ['IVs, nature and ability show once it hatches', ...(m.moves.length ? [m.moves.join(', ')] : [])].map(esc) : [esc(m.nature || 'no nature'), abilBit(m), ...(m.moves.length ? [esc(m.moves.join(', '))] : [])]).join(' · ');
   return `<li class="imp-row${it.problems.length ? ' warn' : ''}"><input type="checkbox" data-imp="${i}" ${it.on ? 'checked' : ''} ${m.species ? '' : 'disabled'} aria-label="Import ${esc(m.nick || m.species || 'this one')}">`
-    + `${sprite(m.species, 1, m.costume)}<span class="imp-what"><b>${m.egg ? '' : gSym(m.gender) + ' '}${esc(m.nick || m.species || 'Unknown')}${m.egg ? ' egg' : ''}</b>${m.nick ? ` <span class="muted small">${esc(m.species)}</span>` : ''}${m.shiny ? ' <span class="tip-shiny">Shiny</span>' : ''}${m.costume ? ` ${costumeTag(m.costume)}` : ''}${m.alpha ? ' <span class="tip-alpha">Alpha</span>' : ''}${m.level ? ` <span class="muted small">Lv. ${m.level}</span>` : ''}`
+    + `${sprite(m.species, 1, m.costume, !!m.shiny)}<span class="imp-what"><b>${m.egg ? '' : gSym(m.gender) + ' '}${esc(m.nick || m.species || 'Unknown')}${m.egg ? ' egg' : ''}</b>${m.nick ? ` <span class="muted small">${esc(m.species)}</span>` : ''}${m.shiny ? ' <span class="tip-shiny">Shiny</span>' : ''}${m.costume ? ` ${costumeTag(m.costume)}` : ''}${m.alpha ? ' <span class="tip-alpha">Alpha</span>' : ''}${m.level ? ` <span class="muted small">Lv. ${m.level}</span>` : ''}`
     + `${it.slot != null ? ` <span class="muted small">spot ${it.slot + 1}</span>` : ''}<br><span class="imp-ivs">${ivs}</span> <span class="meta">${bits}</span>`
     + `${it.problems.length ? `<br><span class="mon-warn small">${esc(it.problems.join(' '))}</span>` : ''}</span></li>`;
 }
@@ -6605,7 +6795,7 @@ const gxName = (r) => (r.party ? 'Party' : `Box ${r.k + 1}`);
 const mapMark = (m) => (m && !m.egg && (m.alpha || m.shiny) ? ` data-mk="${m.alpha ? 'a' : ''}${m.shiny ? 's' : ''}"` : '');
 function gxMap(mons) {
   const at = new Map(mons.map((x) => [x.slot, x.mon]));
-  return `<div class="gx-map" aria-hidden="true">${Array.from({ length: BOX_SIZE }, (_, s) => { const m = at.get(s); return `<span${mapMark(m)}>${m ? (m.egg ? '<i class="gx-egg"></i>' : sprite(m.species, 0.5, m.costume)) : ''}</span>`; }).join('')}</div>`;
+  return `<div class="gx-map" aria-hidden="true">${Array.from({ length: BOX_SIZE }, (_, s) => { const m = at.get(s); return `<span${mapMark(m)}>${m ? (m.egg ? '<i class="gx-egg"></i>' : sprite(m.species, 0.5, m.costume, !!m.shiny)) : ''}</span>`; }).join('')}</div>`;
 }
 function renderGameExport(rev) {
   const f = imp.file, on = f.rows.filter((r) => r.on), n = on.reduce((a, r) => a + r.mons.length, 0), all = f.rows.reduce((a, r) => a + (r.party ? 0 : r.mons.length), 0);
@@ -6795,9 +6985,10 @@ function renderBoxStats() {
 // Light up the box spots holding Pokémon with the hovered (or tapped) bar's number of 31s, and dim the rest.
 // With All boxes picked, it says how many more sit in the other boxes.
 function lightStats() {
-  const k = statsHover ?? statsPin, grid = $('box-grid'), b = box.boxes[box.cur], note = $('bs-hl');
-  grid.classList.toggle('hl-on', k != null);
-  grid.querySelectorAll('.slot').forEach((x) => { const m = b.slots[+x.dataset.slot]; x.classList.toggle('hl', k != null && !!m && !m.egg && n31(m) === k); });
+  const k = statsHover ?? statsPin, grid = $('box-grid'), b = box.boxes[box.cur], note = $('bs-hl'), q = bsActive();
+  bsResults(); // the search above the box lights spots too: a spot lights when it fits both
+  grid.classList.toggle('hl-on', k != null || q);
+  grid.querySelectorAll('.slot').forEach((x) => { const m = b.slots[+x.dataset.slot]; x.classList.toggle('hl', (k != null || q) && !!m && (k == null || (!m.egg && n31(m) === k)) && (!q || bsHit(m))); });
   const bars = $('bs-bars');
   if (bars) bars.querySelectorAll('.bs-cell').forEach((x) => { x.classList.toggle('hot', +x.dataset.k === k); x.setAttribute('aria-pressed', String(+x.dataset.k === statsPin)); });
   if (!note) return;
@@ -6830,6 +7021,148 @@ $('box-stats-body').addEventListener('click', (e) => {
 $('box-stats-body').addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && e.target.closest('.bs-cell') && (statsPin != null || statsHover != null)) { statsPin = statsHover = null; lightStats(); }
 });
+// ---------- searching the boxes ----------
+// The search above the box: pick Pokémon, egg groups, moves, abilities, natures, types, IVs or marks from the list
+// (each becomes a chip), or just type. Matching spots light up like the IV stats bars do, and a line under the field
+// says how many match in each of your other boxes, with a button to go there. Several chips of the same kind for
+// Pokémon, nature, ability or gender mean "any of these"; everything else has to match together (two egg groups =
+// a Pokémon in both, which is how you find a bridge between groups). Typed words each have to match something:
+// a name, nickname, move, ability, nature, egg group, type or costume, "shiny", "alpha", "hidden", "egg",
+// "female"/"male", or "5x31" for five or more 31s.
+var bs = { chips: [], text: '' }; // var: renderBox can run before this line during start-up
+const BS_KIND = { s: 'Pokémon', g: 'Egg group', m: 'Move', a: 'Ability', n: 'Nature', y: 'Type', x: 'Gender', f: '', i: '', v: '', z: '', t: 'Text' };
+const BS_ANY = new Set(['s', 'n', 'a', 'x']); // these kinds match any one of their chips
+const BS_FLAG = { shiny: 'Shiny', alpha: 'Alpha', ha: 'Hidden ability', moves: 'Knows egg moves', egg: 'Egg', nob: 'Not for breeding', ot: 'Caught OT', costume: 'Costume' };
+const STAT_NAME = ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'];
+function bsLabel(c) {
+  const [k, v] = [c[0], c.slice(2)];
+  if (k === 'f') return BS_FLAG[v] || v;
+  if (k === 'i') return `${v}×31 or more`;
+  if (k === 'v') return `31 ${STAT_NAME[+v]}`;
+  if (k === 'z') return `0 ${STAT_NAME[+v]}`;
+  if (k === 'x') return G_LABEL[v] || v;
+  if (k === 't') return `"${v}"`;
+  return v;
+}
+const bsGroups = (s) => { const L = dex.lines.get(dex.lineOf(s.n)); return L ? [...L.groups] : s.e; };
+function bsFlag(m, v) {
+  const s = sp(m.species);
+  return v === 'shiny' ? !!m.shiny : v === 'alpha' ? !!m.alpha : v === 'ha' ? hasHA(m) : v === 'moves' ? m.moves.length > 0 : v === 'egg' ? !!m.egg
+    : v === 'nob' ? benched(bsBoxOf(m), m) : v === 'ot' ? !!m.ot : v === 'costume' ? !!m.costume : !!s;
+}
+let bsHome = new Map(); // mon -> its box, for "Not for breeding" (a whole box can be benched)
+const bsBoxOf = (m) => bsHome.get(m) || box.boxes[box.cur];
+function bsChip(m, c) {
+  const k = c[0], v = c.slice(2), s = sp(m.species);
+  if (k === 's') return !!s && s.n === v;
+  if (k === 'g') return !!s && bsGroups(s).includes(v);
+  if (k === 'm') return m.moves.includes(v);
+  if (k === 'a') return m.ability === v;
+  if (k === 'n') return m.nature === v;
+  if (k === 'y') return !!s && s.t.includes(v);
+  if (k === 'x') return m.gender === v;
+  if (k === 'f') return bsFlag(m, v);
+  if (k === 'i') return !m.egg && n31(m) >= +v;
+  if (k === 'v') return m.ivs[+v] === 31;
+  if (k === 'z') return m.ivs[+v] === 0;
+  return bsWord(m, v.toLowerCase());
+}
+// one typed word (or a free-text chip's words): every word has to match somewhere
+function bsWord(m, text) {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const s = sp(m.species);
+  const hay = [m.species, m.nick, m.nature, m.ability, m.costume, ...m.moves, ...(s ? [...bsGroups(s), ...s.t] : []),
+    m.shiny ? 'shiny' : '', m.alpha ? 'alpha' : '', hasHA(m) ? 'hidden ability' : '', m.egg ? 'egg' : ''].filter(Boolean).join('|').toLowerCase();
+  return words.every((w) => {
+    if (w === 'female' || w === '♀') return m.gender === 'F';
+    if (w === 'male' || w === '♂') return m.gender === 'M';
+    const x = w.match(/^([0-6])[x×](31)?\+?$/);
+    if (x) return !m.egg && n31(m) >= +x[1];
+    return hay.includes(w);
+  });
+}
+function bsActive() { return !!bs && (bs.chips.length > 0 || !!bs.text.trim()); }
+function bsHit(m) {
+  if (!m) return false;
+  const any = {};
+  for (const c of bs.chips) {
+    if (BS_ANY.has(c[0])) { any[c[0]] = any[c[0]] || bsChip(m, c); continue; }
+    if (!bsChip(m, c)) return false;
+  }
+  for (const k in any) if (!any[k]) return false;
+  return bsWord(m, bs.text.trim().toLowerCase());
+}
+// What the list offers: only things that are in your boxes (with how many), plus the IV and mark filters.
+function bsPool() {
+  const count = new Map(), add = (key) => count.set(key, (count.get(key) || 0) + 1);
+  for (const b of box.boxes) for (const m of b.slots) {
+    if (!m) continue;
+    const s = sp(m.species);
+    if (s) { add('s:' + s.n); bsGroups(s).forEach((g) => add('g:' + g)); s.t.forEach((t) => add('y:' + t)); }
+    m.moves.forEach((mv) => add('m:' + mv));
+    if (m.ability) add('a:' + m.ability);
+    if (m.nature) add('n:' + m.nature);
+  }
+  const order = 'sgmanyx', items = [];
+  const kinds = [...count.keys()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]) || count.get(b) - count.get(a) || a.localeCompare(b));
+  for (const key of kinds) items.push({ value: key, label: key.slice(2), icon: key[0] === 's' ? sprite(key.slice(2), 1) : '', sub: `${BS_KIND[key[0]]} · ${count.get(key)}` });
+  for (const g of ['F', 'M']) items.push({ value: 'x:' + g, label: G_LABEL[g], sub: 'Gender' });
+  for (const f in BS_FLAG) items.push({ value: 'f:' + f, label: BS_FLAG[f], sub: 'Mark' });
+  for (let n = 6; n >= 1; n--) items.push({ value: 'i:' + n, label: `${n}×31 or more`, sub: 'IVs' });
+  STAT_NAME.forEach((st, i) => items.push({ value: 'v:' + i, label: `31 ${st}`, sub: 'IV' }));
+  STAT_NAME.forEach((st, i) => items.push({ value: 'z:' + i, label: `0 ${st}`, sub: 'IV' }));
+  return items.filter((it) => !bs.chips.includes(it.value));
+}
+function bsAdd(key) {
+  if (!key || bs.chips.includes(key)) return;
+  if (key[0] === 'i') bs.chips = bs.chips.filter((c) => c[0] !== 'i'); // one "N×31 or more" at a time
+  bs.chips.push(key);
+  bsRender();
+}
+function bsRemove(key) { bs.chips = bs.chips.filter((c) => c !== key); bsRender(); }
+// chips that a quick button or the IV list below the field already shows aren't repeated as pills
+const bsPilled = () => bs.chips.filter((c) => c[0] !== 'i' && !document.querySelector(`#bs-quick [data-bsq="${c}"]`));
+function bsRender() {
+  const multi = $('bs-q').parentElement;
+  multi.querySelectorAll('.pill').forEach((p) => p.remove());
+  $('bs-q').insertAdjacentHTML('beforebegin', bsPilled().map((c) => `<span class="pill">${BS_KIND[c[0]] && c[0] !== 't' && c[0] !== 'x' ? `<span class="bs-k">${BS_KIND[c[0]]}</span>` : ''}${esc(bsLabel(c))}<button type="button" data-bsdel="${esc(c)}" aria-label="Remove ${esc(bsLabel(c))}">×</button></span>`).join(''));
+  $('bs-q').placeholder = bsPilled().length ? 'Add more…' : 'Search: Pokémon, egg group, move, ability, nature…';
+  $('bs-clear').hidden = !bsActive();
+  const iv = bs.chips.find((c) => c[0] === 'i');
+  $('bs-ivs').value = iv ? iv.slice(2) : '';
+  document.querySelectorAll('#bs-quick [data-bsq]').forEach((b) => b.setAttribute('aria-pressed', String(bs.chips.includes(b.dataset.bsq))));
+  lightStats();
+}
+// the line under the field: how many match here and in each other box, with a button to go to each
+function bsResults() {
+  const out = $('bs-res');
+  if (!bsActive()) { out.hidden = true; out.innerHTML = ''; return; }
+  bsHome = new Map();
+  box.boxes.forEach((b) => b.slots.forEach((m) => m && bsHome.set(m, b)));
+  const per = box.boxes.map((b) => b.slots.filter((m) => m && bsHit(m)).length), total = per.reduce((a, n) => a + n, 0);
+  const others = per.map((n, i) => [n, i]).filter(([n, i]) => n && i !== box.cur);
+  const name = (i) => esc(box.boxes[i].name.trim() || `Box ${i + 1}`);
+  let h = !total ? 'No Pokémon in your boxes match.'
+    : `<b>${pkmn(total)}</b> ${total === 1 ? 'matches' : 'match'}${box.boxes.length > 1 ? `: ${per[box.cur] ? `${per[box.cur]} lit up in this box` : 'none in this box'}` : ', lit up in the box'}.`;
+  if (others.length) h += ` <span class="bs-go">${others.slice(0, 12).map(([n, i]) => `<button class="btn mini" type="button" data-bsbox="${i}" title="Go to ${name(i)}">${name(i)} <b>${n}</b></button>`).join('')}${others.length > 12 ? `<span class="muted">and ${others.length - 12} more boxes</span>` : ''}</span>`;
+  out.innerHTML = h;
+  out.hidden = false;
+}
+$('bs-q').addEventListener('input', () => { bs.text = $('bs-q').value; $('bs-clear').hidden = !bsActive(); lightStats(); });
+$('bs-q').addEventListener('keydown', (e) => {
+  // Esc with the list closed clears what's typed, then the chips
+  if (e.key === 'Escape' && list.hidden && bsActive()) { e.preventDefault(); if ($('bs-q').value) { $('bs-q').value = bs.text = ''; bsRender(); } else { bs.chips = []; bsRender(); } }
+});
+$('bsearch').addEventListener('click', (e) => {
+  const del = e.target.closest('[data-bsdel]'), q = e.target.closest('[data-bsq]'), go = e.target.closest('[data-bsbox]');
+  if (del) { bsRemove(del.dataset.bsdel); return; }
+  if (q) { const k = q.dataset.bsq; if (bs.chips.includes(k)) bsRemove(k); else { if (k[0] === 'x') bs.chips = bs.chips.filter((c) => c[0] !== 'x'); bsAdd(k); } return; }
+  if (go) { showBox(+go.dataset.bsbox); return; }
+  if (e.target.closest('#bs-clear')) { bs.chips = []; $('bs-q').value = bs.text = ''; bsRender(); $('bs-q').focus(); return; }
+  if (e.target.closest('.multi') && e.target.tagName !== 'INPUT' && !e.target.closest('button')) $('bs-q').focus();
+});
+$('bs-ivs').addEventListener('change', () => { const v = $('bs-ivs').value; bs.chips = bs.chips.filter((c) => c[0] !== 'i'); if (v) bs.chips.push('i:' + v); bsRender(); });
 // ---------- rough Pokéyen worth of the box ----------
 // A guess, not a price check: each Pokémon gets about what a similar one sells for on the GTL. Researched 2026-11-22
 // (README "Box worth", sources there): 1x31 to 3x31 come from the planner's buy prices (natured when its nature is
@@ -6979,7 +7312,7 @@ function boxPool(room, must) {
     let score = s.n === 'Ditto' ? 2 : line === tLine ? 3 : T && [...L.groups].some((g) => T.groups.has(g)) ? 1 : 0;
     it.mon.ivs.forEach((v, i) => { if (Planner.meets(v, t.ivs[i])) score += 4; });
     if (t.nature && it.mon.nature === t.nature) score += 3;
-    if (t.ability && it.mon.ability === t.ability) score += 3;
+    if (dex.sameAbility(s.n, it.mon.ability, t.species, t.ability)) score += 3;
     if (moves.length && moves.every((mv) => it.mon.moves.some((x) => x.toLowerCase() === mv))) score += 5;
     // the costume goal can't do without the costumed ones of its line, so they always go in, like spent ones
     if (costumeOf(it.mon) && line === tLine) { score += 1000; it.cos = true; }
@@ -6996,7 +7329,7 @@ function boxPool(room, must) {
     it.mon.ivs.forEach((v, j) => { if (Planner.meets(v, t.ivs[j])) out.push(who + j); });
     if (t.nature && it.mon.nature === t.nature) out.push(who + 'n');
     // and two of each that has the goal's ability or knows its egg moves (a big box of good 31s crowded them out)
-    if (t.ability && it.mon.ability === t.ability) out.push(who + 'a');
+    if (dex.sameAbility(s.n, it.mon.ability, t.species, t.ability)) out.push(who + 'a');
     if (moves.length && moves.some((mv) => it.mon.moves.some((x) => x.toLowerCase() === mv))) out.push(who + 'm');
     return out;
   };
@@ -7025,7 +7358,8 @@ function boxPool(room, must) {
   }
   const rest = fill.length ? scored.filter((x) => !fill.includes(x)) : scored;
   const mons = [...Planner.pickDiverse(rest, Math.max(0, room - fill.length), keysOf, 1), ...fill].map((x) => x[1]).sort((a, b) => a.pos - b.pos);
-  return { mons, left: scored.length - mons.length };
+  const inPool = new Set(mons);
+  return { mons, left: scored.length - mons.length, rest: scored.map((x) => x[1]).filter((it) => !inPool.has(it) && !it.spent) };
 }
 function renderUseBox() {
   const n = boxMons();
@@ -7050,7 +7384,7 @@ $('box-only-on').addEventListener('change', (e) => { state.boxOnly = e.target.ch
 function hatchedMon(r) {
   const n = r.node, t = state.target, species = n.baby || dex.hatchName(n.line, n.gender);
   return { species, gender: n.gender === 'F' || n.gender === 'M' ? n.gender : genderChoices(species)[0], ivs: r.iv.map((v, i) => (Planner.meets(v, t.ivs[i]) ? v : null)),
-    nature: n.nat ? t.nature : '', ability: n.abil ? t.ability : '', moves: n.mv ? bredMoves() : [], from: r.sig, level: 1, shiny: bredFlag(r, 'shiny'), ot: !!(t.shiny && n.ot), alpha: bredFlag(r, 'alpha'), costume: n.cos ? okCostume(species, t.costume) : '' };
+    nature: n.nat ? t.nature : '', ability: n.abil ? abilityFor(species) : '', moves: n.mv ? bredMoves() : [], from: r.sig, level: 1, shiny: bredFlag(r, 'shiny'), ot: !!(t.shiny && n.ot), alpha: bredFlag(r, 'alpha'), costume: n.cos ? okCostume(species, t.costume) : '' };
 }
 const monLabel = (m) => `${m.gender === 'F' ? '♀ ' : m.gender === 'M' ? '♂ ' : ''}${m.nick || m.species}`;
 // Ticking breeds takes their parents out of the box (kept aside so unticking puts them back), and the
@@ -7189,7 +7523,7 @@ function bcPoolFor(key, mons) {
 }
 // It's kept short (two hashes) because it's stored with every remembered answer.
 const bcSig = (pool) => { const j = JSON.stringify([Builds.VERSION, ['brace', 'everstone', 'gender11', 'gender31', 'gender71', 'buy', 'buyNatured', 'buyDitto', 'buy2', 'buy3', 'buyNatured2', 'buyNatured3', 'buyDitto2', 'buyDitto3'].map((k) => state.prices[k]),
-  pool.map((m) => [m.boxId, m.species, m.gender, m.ivs.join(), m.nature, m.ability, m.moves.join('+'), m.costume || ''])]); return hashStr(j) + hashStr('~' + j); };
+  pool.map((m) => [m.boxId, m.species, m.gender, m.ivs.join(), m.nature, m.ability, m.moves.join('+'), m.costume || '']), ...(state.ditto ? ['ditto'] : [])]); return hashStr(j) + hashStr('~' + j); };
 
 // The answers are remembered in this browser, so opening the Build center again shows them at once, and only
 // the species whose Pokémon changed since (or every one, after an update to how builds are checked) are checked
@@ -7253,7 +7587,8 @@ function bcDone(line, sig, list) {
 function bcPump() {
   // Only your own Pokémon: with buying allowed every line reaches 6×31 by buying dozens of 1×31s, so
   // buying is left to the planner tab (a nature pick can still buy one parent with that nature).
-  const opts = { mode: 'breeds' }, prices = bcPrices();
+  // "Use mostly Dittos" in the planner's options: the plans behind the cards prefer Ditto partners too
+  const opts = { mode: 'breeds', ...(state.ditto ? { ditto: true } : {}) }, prices = bcPrices();
   // Workers only start with a scan, so when every answer came from this browser's memory, a card's nature check
   // would otherwise run right on the page and freeze it for seconds: start them for that check too.
   if (!bc.workers.length && bc.queue.length && !bc.busy.size && !bc.noWorkers) { bcStartWorkers(); if (!bc.workers.length) bc.noWorkers = true; }
@@ -7326,7 +7661,7 @@ const bcBase = (s) => s.base || Builds.lineKey(s.line)[0];
 const bcWearer = (s) => { const m = bcPoolFor(s.line, bcMons()).find((x) => x.costume === s.costume); return `${s.costume} ${m ? m.species : bcBase(s)}`; };
 const bcName = (s) => (s.costume ? `${s.costume} ${bcBase(s)}` : bcBase(s));
 // Does a Pokémon of this line in the boxes have the ability the build is about (Huge Power, say)?
-const bcHasAbility = (s) => !!s.ability && bcPoolFor(s.line, bcMons()).some((m) => m.ability === s.ability && m.species !== 'Ditto' && dex.lineOf(m.species) === bcBase(s));
+const bcHasAbility = (s) => !!s.ability && bcPoolFor(s.line, bcMons()).some((m) => m.species !== 'Ditto' && dex.lineOf(m.species) === bcBase(s) && dex.sameAbility(m.species, m.ability, bcBase(s), s.ability));
 function bcChips(ivs) {
   return `<div class="ivs">${ivs.map((v, i) => (v == null ? '' : `<span class="iv s-${STAT_KEYS[i]}">${STAT_LABEL[i]} ${v === 31 ? 31 : v + '+'}</span>`)).join('')}</div>`;
 }
@@ -7548,7 +7883,8 @@ function bcNatSelect(s, nat) {
 function bcAbilSelect(s, abil) {
   const base = sp(bcBase(s));
   if (!base) return '';
-  const owned = new Set(bcPoolFor(s.line, bcMons()).filter((m) => m.species !== 'Ditto' && dex.lineOf(m.species) === bcBase(s)).map((m) => m.ability).filter(Boolean));
+  // abilities pass by slot, so a hidden-ability Lucario counts as a Prankster Riolu
+  const owned = new Set(bcPoolFor(s.line, bcMons()).filter((m) => m.species !== 'Ditto' && dex.lineOf(m.species) === bcBase(s)).map((m) => dex.abilityAs(m.species, m.ability, base.n) || m.ability).filter(Boolean));
   const list = [...new Set([...(base.a || []), base.h].filter(Boolean))];
   if (!list.some((a) => owned.has(a)) && !abil) return '';
   return `<label class="bc-nat">Ability <select data-bc-pick="abil" data-bc-key="${esc(s.key)}">
@@ -7648,10 +7984,17 @@ function morphNode(a, b) {
   for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
   morphKids(a, b);
 }
+// The same cover as the planner's over the Build center cards during a scan. The element stays put and only its
+// class and count change, so the hop and spin don't restart on every finished check.
+function bcLoad(left) {
+  $('bc-stage').classList.toggle('is-loading', left > 0);
+  if (left > 0) $('bc-load-sub').textContent = `${bc.total - left} of ${bc.total} species checked`;
+}
 function bcRender() {
   if (pageView !== 'builds') return;
   const total = boxMons(), running = bcScanning();
   const st = $('bc-status');
+  bcLoad(total ? running : 0);
   if (!total) {
     st.innerHTML = '';
     $('bc-out').innerHTML = '<div class="empty">Your box is empty. Add the Pokémon you have under <button class="linkbtn" type="button" data-view="box">My box</button>, or import them from PokeMMO, and the builds they can make show up here.</div>';
@@ -7847,7 +8190,7 @@ function renderBuilds() {
   $('builds').innerHTML = list.map((b) => {
     const count = b.data.mons.reduce((a, m) => a + m.qty, 0);
     const when = new Date(b.savedAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    return `<li class="build${b.id === state.buildId ? ' active' : ''}">${sprite(b.data.target.species, 1)}
+    return `<li class="build${b.id === state.buildId ? ' active' : ''}">${sprite(b.data.target.species, 1, '', !!b.data.target.shiny)}
       <div><div class="bname">${esc(b.name)}${b.id === state.buildId ? '<span class="badge" id="build-badge"></span>' : ''}</div><div class="bmeta">${count} Pokémon · saved ${esc(when)}</div></div>
       <div class="bact"><button class="btn mini" type="button" data-load="${esc(b.id)}">Load</button><button class="btn ghost mini" type="button" data-del="${esc(b.id)}" aria-label="Delete ${esc(b.name)}">Delete</button></div></li>`;
   }).join('') || '<li class="empty small">No saved builds yet. Name this setup and press Save to come back to it later.</li>';
@@ -8085,7 +8428,7 @@ async function codeBytes(text, kind) {
   const m = whole.exec(flat) || re.exec(raw);
   if (!m && kind !== 'A' && hasAllCode(raw)) throw new Error('That\'s a code for all your data. Load it with "Move to another device" at the bottom of the page.');
   if (!m) {
-    if (find(kind ? '' : 'X').test(raw)) throw new Error(kind ? 'That\'s a build code. Import it under "Saved builds" in the planner.' : 'That\'s a box code. Import it under "Fill or move your box" in My box.');
+    if (find(kind ? '' : 'X').test(raw)) throw new Error(kind ? 'That\'s a build code. Import it with the Import code button by the Breeding plan heading in the planner.' : 'That\'s a box code. Import it under "Fill or move your box" in My box.');
     throw new Error(kind ? "That isn't a box code. Box codes start with PMBX." : "That isn't a build code. Codes start with PMB.");
   }
   if (m[2] && !window.DecompressionStream) throw new Error("This browser is too old to read that code. Try it in an up-to-date browser.");
@@ -8263,7 +8606,7 @@ async function readCode(text) {
 }
 async function showCode(builds, what) {
   const { copied, long } = await giveCode(await makeCode(builds), $('code-out'));
-  say((copied ? `Copied the code for ${what}. Paste it under "Import a code" on the other device or site.` : `Here's the code for ${what}. Select it and copy it.`) + long);
+  say((copied ? `Copied the code for ${what}. Paste it under "Import a build code" (the Import code button by the Breeding plan heading) on the other device or site.` : `Here's the code for ${what}. Select it and copy it.`) + long);
 }
 async function importCode() {
   if (hasAllCode($('code-in').value)) { const t = $('code-in').value; $('code-in').value = ''; return loadAllCode(t); }
@@ -8293,6 +8636,14 @@ $('build-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.
 $('code-this').addEventListener('click', () => showCode([{ name: $('build-name').value.trim() || autoName(), data: buildData() }], 'this setup'));
 $('code-all').addEventListener('click', () => store.builds.length ? showCode(store.builds, `${store.builds.length} saved build${store.builds.length > 1 ? 's' : ''}`) : say('No saved builds to copy yet.'));
 $('code-import').addEventListener('click', importCode);
+// Import code beside the Breeding plan heading: opens the code panel under Saved builds and puts the cursor in the paste box.
+$('plan-import').addEventListener('click', () => {
+  $('code-in').closest('details').open = true;
+  $('code-in').scrollIntoView({ block: 'center', behavior: 'smooth' });
+  $('code-in').focus({ preventScroll: true });
+});
+// Pasting a code into the box imports it straight away; typing or a partial paste still waits for the Import button.
+$('code-in').addEventListener('paste', () => setTimeout(() => { if (/PMB[A]?[12]z?\.[A-Za-z0-9+/_-]{8,}/.test($('code-in').value)) importCode(); }, 0));
 // Opening a share link (a link for all your data is under "one code for everything" below): a single build goes straight into the planner (not saved until you press Save, and
 // Undo puts your own setup back); several go into your saved builds like an imported code. A box link shows
 // how many Pokémon it holds and adds them only when you say so. Either way the code then leaves the address,

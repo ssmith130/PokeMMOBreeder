@@ -3,7 +3,7 @@ const assert = require('assert');
 const Planner = require('../src/planner.js');
 const dex = Planner.buildDex(require('../data/species.json'));
 
-const prices = { brace: 10000, everstone: 5000, incense: 9600, gender11: 5000, gender31: 10000, gender71: 25000,
+const prices = { brace: 10000, everstone: 5000, incense: 9600, gender11: 5000, gender31: 9000, gender71: 21000,
   buy: 5000, buy2: 20000, buy3: 80000, buyNatured: 8000, buyNatured2: 40000, buyNatured3: 160000,
   buyDitto: 15000, buyDitto2: 40000, buyDitto3: 120000, haChance: 0.6, abilityChance: 0.8 };
 const all31 = [31, 31, 31, 31, 31, 31];
@@ -473,6 +473,76 @@ test('egg moves are PokeMMO\'s own lists', () => {
   assert.ok(zig.has('Extreme Speed'), 'Extreme Speed is a Zigzagoon egg move in PokeMMO');
   const em = require('../data/egg-moves-pokemmo.json');
   assert.strictEqual(Object.values(em).reduce((a, m) => a + m.length, 0), 954);
+});
+
+// Abilities pass by slot (Sean's report: a Prankster Riolu goal found nothing with a hidden-ability Lucario).
+test('ability slots map across the line', () => {
+  assert.strictEqual(dex.abilityAs('Lucario', 'Justified', 'Riolu'), 'Prankster');
+  assert.strictEqual(dex.abilityAs('Lucario', 'Inner Focus', 'Riolu'), 'Inner Focus');
+  assert.strictEqual(dex.abilityAs('Gallade', 'Steadfast', 'Ralts'), 'Synchronize');
+  assert.strictEqual(dex.abilityAs('Gardevoir', 'Telepathy', 'Gallade'), 'Justified');
+  assert.strictEqual(dex.abilityAs('Lucario', 'Justified', 'Ralts'), '', 'another line');
+  assert.ok(dex.sameAbility('Lucario', 'Justified', 'Riolu', 'Prankster'));
+  assert.ok(!dex.sameAbility('Lucario', 'Steadfast', 'Riolu', 'Prankster'));
+});
+test('a hidden-ability Lucario (with Ditto) makes a Prankster Riolu', () => {
+  const r = run({ species: 'Riolu', ivs: [31, 31, null, null, null, null], ability: 'Prankster', abilityHidden: true },
+    [mon('Lucario', 'M', [31, 0, 0, 0, 0, 0], { ability: 'Justified' }), mon('Ditto', 'N', [0, 31, 0, 0, 0, 0], { isDitto: true })]);
+  assert.ok(r.node.abil);
+  assert.strictEqual(r.breeds, 1);
+  // a 31/31 Justified Lucario still isn't a Prankster Riolu: it has to be bred
+  const r2 = run({ species: 'Riolu', ivs: [31, 31, null, null, null, null], ability: 'Prankster', abilityHidden: true },
+    [mon('Lucario', 'M', [31, 31, 0, 0, 0, 0], { ability: 'Justified' }), mon('Ditto', 'N', [0, 31, 0, 0, 0, 0], { isDitto: true })]);
+  assert.strictEqual(r2.breeds, 1);
+});
+test('a hidden-ability male Lucario passes it with a female of his line', () => {
+  const r = run({ species: 'Riolu', ivs: [31, 31, null, null, null, null], ability: 'Prankster', abilityHidden: true },
+    [mon('Lucario', 'M', [31, 0, 0, 0, 0, 0], { ability: 'Justified' }), mon('Lucario', 'F', [0, 31, 0, 0, 0, 0], { ability: 'Steadfast' })]);
+  assert.ok(r.node.abil);
+  assert.strictEqual(r.breeds, 1);
+});
+test('a Lucario with a regular ability is no Prankster source', () => {
+  const out = Planner.plan({ dex, prices, target: { species: 'Riolu', ivs: [31, 31, null, null, null, null], ability: 'Prankster', abilityHidden: true, moves: [] },
+    pool: [mon('Lucario', 'M', [31, 0, 0, 0, 0, 0], { ability: 'Steadfast' }), mon('Ditto', 'N', [0, 31, 0, 0, 0, 0], { isDitto: true })], opts: { mode: 'breeds', buy: false } });
+  assert.ok(!out.result);
+});
+
+// "Use mostly Dittos" (opts.ditto): a Ditto partner wins a tie on breeds, even when it costs more.
+const ditto = (ivs) => ({ ...mon('Ditto', 'N', ivs), isDitto: true });
+const pairings = (r) => (r.node.t !== 'breed' ? [] : [r.node.pairing, ...pairings(r.node.a), ...pairings(r.node.b)]);
+test('Use mostly Dittos picks the Ditto over your male', () => {
+  const pool = [mon('Ralts', 'F', [31, 0, 0, 0, 0, 0]), mon('Ralts', 'M', [0, 31, 0, 0, 0, 0]), ditto([0, 31, 0, 0, 0, 31])];
+  const g = { species: 'Ralts', ivs: [31, 31, null, null, null, null] };
+  assert.deepStrictEqual(pairings(run(g, pool)), ['mf']); // the Ditto has more 31s to lose
+  const r = run(g, pool, { ditto: true });
+  assert.deepStrictEqual(pairings(r), ['ditto']);
+  assert.strictEqual(r.breeds, 1);
+});
+test('Use mostly Dittos buys a Ditto instead of a cheaper parent', () => {
+  const pool = [mon('Ralts', 'M', [31, 0, 0, 0, 0, 0])];
+  const g = { species: 'Ralts', ivs: [31, 31, null, null, null, null] };
+  const plain = run(g, pool, { buy: true, buyIV: [1] }), d = run(g, pool, { buy: true, buyIV: [1], ditto: true });
+  assert.deepStrictEqual(pairings(plain), ['mf']);
+  assert.deepStrictEqual(pairings(d), ['ditto']);
+  assert.strictEqual(d.breeds, plain.breeds);
+  assert.ok(d.node.b.node.ditto);
+});
+test('Use mostly Dittos never adds a breed (egg move from the father)', () => {
+  const pool = [mon('Ralts', 'F', [31, 0, 0, 0, 0, 0]), mon('Ralts', 'M', [0, 31, 0, 0, 0, 0], { moves: ['Destiny Bond'] }), ditto([0, 31, 0, 0, 0, 0])];
+  const r = run({ species: 'Ralts', ivs: [31, 31, null, null, null, null], moves: ['Destiny Bond'] }, pool, { ditto: true });
+  assert.strictEqual(r.breeds, 1);
+  assert.deepStrictEqual(pairings(r), ['mf']);
+});
+test('Use mostly Dittos skips gender picks below the top', () => {
+  // 3x31 from your 1x31 male and bought ones: with Dittos no parent has to be bred as a set gender
+  const g = { species: 'Ralts', ivs: [31, 31, 31, null, null, null] };
+  const pool = [mon('Ralts', 'M', [31, 0, 0, 0, 0, 0])];
+  const opts = { buy: true, buyIV: [1, 2] };
+  const plain = run(g, pool, opts), d = run(g, pool, { ...opts, ditto: true });
+  assert.strictEqual(d.breeds, plain.breeds);
+  const picks = (r) => (r.node.t !== 'breed' ? 0 : (r.node.gCost ? 1 : 0) + picks(r.node.a) + picks(r.node.b));
+  assert.strictEqual(picks(d), 0);
+  assert.ok(pairings(d).every((p) => p === 'ditto'));
 });
 
 let failed = 0;
