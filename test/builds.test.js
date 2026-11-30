@@ -3,7 +3,7 @@ const assert = require('assert');
 const Planner = require('../src/planner.js');
 const Builds = require('../src/builds.js');
 const dex = Planner.buildDex(require('../data/species.json'));
-const prices = { brace: 10000, everstone: 5000, incense: 9600, gender11: 5000, gender31: 10000, gender71: 25000,
+const prices = { brace: 10000, everstone: 5000, incense: 9600, gender11: 5000, gender31: 9000, gender71: 21000,
   buy: 5000, buyNatured: 8000, buyDitto: 15000, haChance: 0.6, abilityChance: 0.8 };
 let n = 0;
 const mon = (species, gender, ivs, nature = '') => ({ species, gender, ivs, nature, ability: '', boxId: 'm' + n++ });
@@ -13,8 +13,54 @@ const test = (name, fn) => tests.push([name, fn]);
 test('roles come from the fully evolved base stats', () => {
   assert.deepStrictEqual([...Builds.rolesOf(dex, 'Pawniard').keys()], ['phys']);
   assert.deepStrictEqual([...Builds.rolesOf(dex, 'Abra').keys()], ['spec']);
-  assert.deepStrictEqual([...Builds.rolesOf(dex, 'Chansey').keys()], ['spec', 'wall']);
+  assert.deepStrictEqual([...Builds.rolesOf(dex, 'Chansey').keys()], ['wall']);
   assert.ok(Builds.rolesOf(dex, 'Eevee').size >= 2, 'Eevee evolves both ways');
+});
+
+test('roles follow how each Pokémon is really used, not just close stats', () => {
+  // Ninetales has Atk 76 and SpA 81, but nobody breeds a physical one
+  assert.deepStrictEqual([...Builds.rolesOf(dex, 'Vulpix').keys()], ['spec', 'wall']);
+  assert.deepStrictEqual(Builds.recommendNatures(dex, 'Ninetales').slice(0, 2), ['Timid', 'Modest']);
+  // a line with two finals gives each its own role
+  const snorunt = Builds.rolesOf(dex, 'Snorunt');
+  assert.deepStrictEqual([...snorunt.get('phys')], ['Glalie']);
+  assert.deepStrictEqual([...snorunt.get('spec')], ['Froslass']);
+  assert.ok(!Builds.rolesOf(dex, 'Eevee').get('phys').includes('Umbreon'));
+  assert.deepStrictEqual([...Builds.rolesOf(dex, 'Ferroseed').keys()], ['wall']);
+  // the wall ladder uses the wall's own stats (Umbreon's SpD, not Vaporeon's)
+  assert.ok(Builds.ladder(dex, 'Eevee', 'wall')[0].label.length > 0);
+  // every competitive set in data/presets.json fits one of its species' roles
+  const ROLE = { 'Physical attacker': 'phys', 'Special attacker': 'spec', Defensive: 'wall' };
+  for (const set of require('../data/presets.json').sets) {
+    const all = Builds.rolesOf(dex, dex.lineOf(set.species)), r = all.get(ROLE[set.role]);
+    // (a set for a middle stage, like Eviolite Chansey, only needs its line to have the role)
+    const final = [...all.values()].some((l) => l.includes(set.species));
+    assert.ok(r && (r.includes(set.species) || !final), `${set.species} ${set.name} (${set.role})`);
+  }
+});
+
+test('6×31 only for Pokémon that attack both ways; walls keep the attacking stat they use', () => {
+  const top = (line, role) => Builds.ladder(dex, line, role).slice(-1)[0].label;
+  assert.strictEqual(top('Vulpix', 'spec'), '5×31, no Atk');
+  assert.strictEqual(top('Vulpix', 'wall'), '5×31, no Atk');
+  assert.strictEqual(top('Riolu', 'spec'), '6×31');
+  assert.strictEqual(top('Koffing', 'wall'), '5×31, no Atk'); // Weezing hits with special moves
+  assert.strictEqual(top('Skarmory', 'wall'), '5×31, no SpA');
+  assert.strictEqual(Builds.recommendNatures(dex, 'Weezing')[0], 'Bold');
+  assert.strictEqual(Builds.recommendNatures(dex, 'Amoonguss')[0], 'Calm');
+});
+
+test('egg moves offered fit the role: no Flail on a special attacker', () => {
+  assert.ok(!Builds.moveFits('spec', 'Flail'));
+  assert.ok(Builds.moveFits('phys', 'Flail') && Builds.moveFits('wall', 'Flail'));
+  assert.ok(!Builds.moveFits('phys', 'Extrasensory'));
+  assert.ok(Builds.moveFits('spec', 'Hypnosis') && Builds.moveFits('spec', 'Rapid Spin'));
+  const m = (species, gender, moves) => ({ ...mon(species, gender, [31, 31, 31, 31, 31, 31]), moves });
+  const box = [m('Vulpix', 'F', ['Flail']), m('Vulpix', 'M', ['Hypnosis']), mon('Vulpix', 'M', [0, 0, 0, 0, 0, 0])];
+  for (const s of Builds.scanLine(dex, 'Vulpix', box, prices, {})) {
+    assert.ok(!s.eggMoves.includes('Flail') || s.role === 'wall', `${s.role} card offers Flail`);
+    assert.ok(s.move !== 'Flail' || s.role === 'wall');
+  }
 });
 
 test('Huge Power and Pure Power make a line physical', () => {
@@ -133,14 +179,17 @@ const oneSpeciesBox = (order) => Array.from({ length: 60 }, (_, i) => {
   const ivs = Array.from({ length: 6 }, () => (i * 7 + 3) % 25); ivs[order === 'by stat' ? Math.floor(i / 10) : stat] = 31;
   return { ...mon('Pawniard', gender, ivs, ['Adamant', 'Jolly', 'Hardy', 'Timid'][i % 4]), moves: [] };
 });
-test('60 Pawniard with one 31 each make a 6×31 in 31 breeds, however the box is sorted', () => {
+test('60 Pawniard with one 31 each make a 5×31 (and a 6×31 in 31 breeds), however the box is sorted', () => {
   // before: the 24 the planner got were all males, or had no 31 Spe, and the card said Spe was missing
   for (const order of ['alternating', 'sorted', 'males first', 'by stat']) {
     const sug = Builds.scanLine(dex, 'Pawniard', oneSpeciesBox(order), prices, {}).filter((s) => !s.abil && !s.move);
     assert.strictEqual(sug.length, 1, order);
-    assert.strictEqual(sug[0].label, '6×31', `${order}: ${sug[0].label}`);
-    assert.strictEqual(sug[0].breeds, 31, order);
-    assert.strictEqual(sug[0].uses.length, 32, order);
+    // Bisharp is a physical attacker, so its top rung leaves SpA out
+    assert.strictEqual(sug[0].label, '5×31, no SpA', `${order}: ${sug[0].label}`);
+    assert.strictEqual(sug[0].breeds, 15, order);
+    const six = Builds.checkGoal(dex, 'Pawniard', [31, 31, 31, 31, 31, 31], '', oneSpeciesBox(order), prices, { noFallback: true, deep: true });
+    assert.strictEqual(six.breeds, 31, order);
+    assert.strictEqual(six.uses.length, 32, order);
   }
 });
 

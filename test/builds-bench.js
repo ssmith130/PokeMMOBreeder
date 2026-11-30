@@ -3,7 +3,7 @@ const Planner = require('../src/planner.js');
 const Builds = require('../src/builds.js');
 const species = require('../data/species.json');
 const dex = Planner.buildDex(species);
-const prices = { brace: 10000, everstone: 5000, incense: 9600, gender11: 5000, gender31: 10000, gender71: 25000,
+const prices = { brace: 10000, everstone: 5000, incense: 9600, gender11: 5000, gender31: 9000, gender71: 21000,
   buy: 5000, buyNatured: 8000, buyDitto: 15000, haChance: 0.6, abilityChance: 0.8 };
 const N = +process.argv[2] || 300;
 let seed = +process.argv[3] || 7;
