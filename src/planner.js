@@ -34,6 +34,9 @@
     'Mime Jr.': ['Mr. Mime', 'Odd Incense'], Bonsly: ['Sudowoodo', 'Rock Incense'], Budew: ['Roselia', 'Rose Incense'],
     Chingling: ['Chimecho', 'Pure Incense'], Happiny: ['Chansey', 'Luck Incense'], Mantyke: ['Mantine', 'Wave Incense'],
   };
+  // The Daycare sells Sea and Lax Incense for half the others' price ($4,800 against $9,600, PokeMMO Wiki), so
+  // they cost half of whatever the incense price is set to.
+  const incensePrice = (name, price) => (/^(Sea|Lax) /.test(name || '') ? 0.5 : 1) * (price || 0);
   // Male species whose eggs come from the same line as a female species: the egg's gender picks which one hatches.
   const COUNTERPART = { 'Nidoran-M': 'Nidoran-F', Volbeat: 'Illumise' };
   // Babies with more than one evolution that can breed; the rest evolve into the first one by dex number.
@@ -77,7 +80,7 @@
     const get = (name) => byName.get(String(name).toLowerCase());
     // A baby (Pichu, Riolu, Happiny, ...) can't breed, but the Pokémon it evolves into can, with the same IVs,
     // nature, ability and moves. Returns what it can evolve into to breed, or null for anything else
-    // (a Pokémon that breeds already, or one that never can, like Nidorina or a legendary).
+    // (a Pokémon that breeds already, or one that never can, like a legendary).
     const evolveCache = new Map();
     function evolveInto(name) {
       const s = get(name);
@@ -144,7 +147,7 @@
       for (let s = 0; s < 6; s++) if (meets(p.ivs[s], tIV[s])) mask |= 1 << s;
       return {
         i, src: p, line, isDitto: !!p.isDitto, gender: p.gender, mask, name: s ? s.n : '',
-        // Pokémon that never breed (Nidorina, ...) only count if they already are the Pokémon you want.
+        // Pokémon that never breed (legendaries, ...) only count if they already are the Pokémon you want.
         // A baby counts as what it evolves into; the plan says to evolve it first.
         baby: !p.isDitto && !!s && s.e.includes('Undiscovered') && !dex.evolveInto(s.n),
         evolve: !p.isDitto && !!s && !!dex.evolveInto(s.n),
@@ -405,9 +408,10 @@
         // of this line and a Ditto.
         const pairings = [];
         if (hasFemales(L.ratio)) pairings.push('mf');
-        // Which of two genderless parents passes the ability is unconfirmed, so a goal with an ability
-        // uses Ditto for that breed.
-        if (L.ratio === 'N' && !req.abil) pairings.push('gl');
+        // Two genderless parents of one line: a hidden ability passes from either (Sean, in game 2026-11-30: an
+        // alpha Magneton with a plain Magnemite passes Analytic). Which one passes a regular ability is unconfirmed,
+        // so a goal with a regular ability uses Ditto for that breed.
+        if (L.ratio === 'N' && (!req.abil || abilityIsHidden)) pairings.push('gl');
         pairings.push('ditto');
         for (const pairing of pairings) {
           const combos = braceCombos(R, req.nat, !!req.incense);
@@ -419,8 +423,9 @@
           // when the egg is its species, so from the parent of this line (A), or a father of this line (B).
           const otSides = !req.ot || pairing === 'ditto' ? ['A'] : ['B', 'A'];
           // Which parent has the ability: the mother (A). A hidden ability can also come from a father of this
-          // line (B), as PokeMMO checks species, not gender, for it; a regular one can't.
-          const abSides = req.abil && abilityIsHidden && pairing === 'mf' ? ['A', 'B'] : ['A'];
+          // line (B), as PokeMMO checks species, not gender, for it (confirmed in game 2026-11-30), and from either
+          // of two genderless parents of one line; a regular one can't.
+          const abSides = req.abil && abilityIsHidden && pairing !== 'ditto' ? ['A', 'B'] : ['A'];
           for (const [bA, bB, holder, inc, fewer] of combos) for (const mvSide of mvSides) for (const cosSide of cosSides) for (const otSide of otSides) for (const abSide of abSides) {
             if (++work > WORK) { calls = LIMIT + 1; truncated = true; }
             if (calls > LIMIT) break search;
@@ -447,7 +452,7 @@
               if (leafB && !fewer && (!opts.swap || R.length > 1 || !leaf(reqB, avail))) continue;
             }
             const items = (bA >= 0 ? 1 : 0) + (bB >= 0 ? 1 : 0);
-            const stepCost = items * prices.brace + (req.nat ? prices.everstone : 0) + (inc ? prices.incense || 0 : 0) + gCost;
+            const stepCost = items * prices.brace + (req.nat ? prices.everstone : 0) + (inc ? incensePrice(req.incense, prices.incense) : 0) + gCost;
             const solveA = (av, r) => leafA ? leaf(reqA, av) : solve(reqA, av, r);
             const solveB = (av, r) => pairing === 'ditto' ? solveDitto(needB, holder === 'B', av) : leafB ? leaf(reqB, av) : solve(reqB, av, r);
             // The best each side could do with unlimited Pokémon: skip the breed if even that can't win.
@@ -641,7 +646,7 @@
     return list.filter((_, i) => chosen.has(i));
   }
 
-  const api = { STATS, BRACES, INCENSE, COSTUMES, buildDex, plan, meets, popcount, bitsOf, eggOdds, pickDiverse };
+  const api = { STATS, BRACES, INCENSE, COSTUMES, incensePrice, buildDex, plan, meets, popcount, bitsOf, eggOdds, pickDiverse };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Planner = api;
 })(typeof window !== 'undefined' ? window : globalThis);

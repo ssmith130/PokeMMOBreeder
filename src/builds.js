@@ -12,7 +12,7 @@
   const ROLE_LABEL = { phys: 'Physical attacker', spec: 'Special attacker', wall: 'Defensive' };
   // Bump when the suggestions change for the same box (rules, ladders, the work cap), so answers the
   // page remembered from an older version are checked again.
-  const VERSION = 15;
+  const VERSION = 17;
   // How much searching each check gets: a fixed amount of work rather than a time limit, so the same box
   // gives the same answer on every computer and every run. The clock is only there to stop a runaway check.
   // Two depths. The quick one (the default) keeps a scan of 4 full boxes around half a minute: QUICK_WORK per
@@ -73,12 +73,15 @@
   // Whether an egg move is worth breeding into a build for this role: a wall can use any of them.
   const moveFits = (role, mv) => role === 'wall' || !(role === 'phys' ? SPEC_MOVES : PHYS_MOVES).has(String(mv).toLowerCase());
 
-  // The line's last stages: the members with the highest base stat total (Eevee has seven).
+  // The line's last stages: the members with the highest base stat total (Eevee has seven), plus the branch
+  // finals that PokeMMO's newer base stats left a little below their sibling (Poliwrath 510, Politoed 500;
+  // Beautifly 405, Dustox 385).
+  const ALSO_FINAL = new Set(['Politoed', 'Dustox']);
   function finals(dex, line) {
     const members = [...dex.byName.values()].filter((s) => s.s && dex.lineOf(s.n) === line);
     const bst = (s) => s.s.reduce((a, b) => a + b, 0);
     const top = Math.max(...members.map(bst));
-    return members.filter((s) => bst(s) === top);
+    return members.filter((s) => bst(s) === top || ALSO_FINAL.has(s.n));
   }
   // Which roles a line is built for. A line whose evolutions differ (Eevee, Ralts) can have several.
   // Each role's list of species also says which ability decided it (.ability), if one did.

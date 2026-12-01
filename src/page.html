@@ -620,6 +620,23 @@ ol.steps li.is-next .stepno { box-shadow: 0 0 0 4px var(--accent-soft); }
 .alpha-badge { flex: none; font-family: var(--f-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
   color: var(--cost); border: 1px solid currentColor; border-radius: 999px; padding: 1px 8px; line-height: 1.6; }
 header.top p.alpha-note { color: var(--ink); font-size: 13.5px; }
+/* Phones (Sean, 2026-11-30): the header used to fill the whole first screen. The logo is smaller, the Alpha note
+   short, the intro folds behind "About this site" (open on the first visit only) and the theme switch sits on that
+   row instead of a row of its own above the tabs (moved there by script, see phoneHead). */
+.an-short, .head-row { display: none; }
+@media (max-width: 600px) {
+  header.top .logo { width: 44px; height: 36px; }
+  header.top h1 { gap: 10px; }
+  header.top p.alpha-note { font-size: 13px; margin-top: 4px; }
+  .an-long { display: none; } .an-short { display: inline; }
+  .head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+  .head-row .seg button { padding: 5px 10px; font-size: 12.5px; }
+  .intro-btn { font-size: 13px; }
+  .intro-btn::after { content: ' ▾'; }
+  .intro-btn[aria-expanded="true"]::after { content: ' ▴'; }
+  header.top p.intro { font-size: 14px; margin-top: 6px; }
+  header.top.intro-shut p.intro { display: none; }
+}
 .alpha-note b { color: var(--cost); }
 .alpha-note a { color: var(--accent); }
 /* Phones: the plan sits below the inputs, so a button jumps down to it */
@@ -655,6 +672,20 @@ header.top p.alpha-note { color: var(--ink); font-size: 13.5px; }
 @keyframes sg-arc { 0%, 100% { stroke-dasharray: 12 100; } 50% { stroke-dasharray: 54 100; } }
 @keyframes sg-hop { 0% { transform: translateY(-6px); } 50% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .sg-ring .arc { animation: none; transform: rotate(-90deg); } .sg-ring .sg { animation: none; } }
+/* "Check deeper" gets its own look (Sean, 2026-11-30): the ring is a slow paint-stroke rainbow with a thin inner ring
+   turning the other way, Smearguru peers left and right as if hunting, and a timer counts up since it can take minutes. */
+.sg-ring .arc2 { display: none; fill: none; stroke: var(--line-strong); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 6 9;
+  transform-box: view-box; transform-origin: center; animation: sg-spin-back 6s linear infinite; }
+.sg-load.deep .arc { stroke: url(#sg-paint); stroke-dasharray: 70 100; animation: sg-spin 2.6s linear infinite; }
+.sg-load.deep .arc2 { display: inline; }
+.sg-load.deep .sg { animation: sg-peek 1.6s steps(1, end) infinite; }
+.sg-load .sg-deep { display: none; }
+.sg-load.deep .sg-deep { display: inline; }
+.sg-load.deep .sg-plain { display: none; }
+.sg-box .sg-time { font-family: var(--f-mono, monospace); font-variant-numeric: tabular-nums; }
+@keyframes sg-spin-back { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+@keyframes sg-peek { 0% { transform: rotate(-7deg) translateX(-3px); } 25% { transform: translateY(-5px); } 50% { transform: scaleX(-1) rotate(-7deg) translateX(-3px); } 75% { transform: scaleX(-1) translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .sg-load.deep .arc, .sg-ring .arc2 { animation: none; } .sg-load.deep .sg { animation: none; } }
 #results-panel { position: relative; }
 #results-panel.is-loading #results { min-height: 280px; }
 .bc-stage { position: relative; min-width: 0; }
@@ -1100,8 +1131,9 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
   <header class="top">
     <div>
       <h1><img class="logo" src="/*LOGO*/" alt="" width="56" height="46"><span class="h1-text"><span class="h1-name">Smearguru <span class="alpha-badge">Alpha</span></span><span class="h1-sub">PokeMMO breeding planner</span></span></h1>
-      <p>Find the fewest breeds to the Pokémon you want, with the braces and Everstones for each parent and what it (roughly) costs. Keep your PC boxes here too, and the Build center suggests what they can breed. Catch rate works out which ball to throw, alphas included.</p>
-      <p class="alpha-note"><b>Alpha.</b> The planner is new and still being checked against the game, so double-check a plan before you spend money on it, and <a href="https://github.com/ssmith130/PokeMMOBreeder/issues/new" target="_blank" rel="noopener">report a problem</a> if something looks wrong.</p>
+      <p class="intro" id="intro">Find the fewest breeds to the Pokémon you want, with the braces and Everstones for each parent and what it (roughly) costs. Keep your PC boxes here too, and the Build center suggests what they can breed. Catch rate works out which ball to throw, alphas included.</p>
+      <p class="alpha-note"><b>Alpha.</b> <span class="an-long">The planner is new and still being checked against the game, so double-check a plan before you spend money on it, and </span><span class="an-short">Double-check a plan before you spend on it, and </span><a href="https://github.com/ssmith130/PokeMMOBreeder/issues/new" target="_blank" rel="noopener">report a problem</a> if something looks wrong.</p>
+      <div class="head-row" id="head-row"><button class="linkbtn intro-btn" type="button" id="intro-btn" aria-expanded="true" aria-controls="intro">About this site</button></div>
     </div>
   </header>
 
@@ -1248,7 +1280,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
     <section class="panel results" aria-labelledby="h-plan" id="results-panel">
       <div class="panel-head"><h2 id="h-plan">Breeding plan</h2><span class="plan-tools"><span class="eyebrow" id="plan-status"></span><button class="btn mini" type="button" id="plan-link" title="Copy a link that opens this goal, these Pokémon and prices in the planner, for Discord"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.8 9.2a2.8 2.8 0 0 0 4 0l2.3-2.3a2.8 2.8 0 0 0-4-4l-.9.9"/><path d="M9.2 6.8a2.8 2.8 0 0 0-4 0L2.9 9.1a2.8 2.8 0 0 0 4 4l.9-.9"/></svg>Copy link</button><button class="btn mini" type="button" id="plan-code" title="Copy a code for this setup, to paste under Import a build code on another device or site, or send to a friend"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>Copy code</button><button class="btn mini" type="button" id="plan-import" title="Paste a build code or link that you or a friend copied, and open it here"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5"/><path d="M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2"/></svg>Import code</button></span></div>
       <div id="results"><div class="empty">Add your Pokémon to see a plan.</div></div>
-      <div class="sg-load" id="plan-load" aria-hidden="true"><div class="sg-box"><div class="sg-ring"><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/><circle class="arc" cx="50" cy="50" r="42" pathLength="100"/></svg><i class="sg"></i></div><strong>Smearguru is painting your plan…</strong><span id="plan-load-sub">Planning</span></div></div>
+      <div class="sg-load" id="plan-load" aria-hidden="true"><div class="sg-box"><div class="sg-ring"><svg viewBox="0 0 100 100"><defs><linearGradient id="sg-paint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e5484d"/><stop offset=".25" stop-color="#f5a524"/><stop offset=".5" stop-color="#46a758"/><stop offset=".75" stop-color="#3e8ef7"/><stop offset="1" stop-color="#8e4ec6"/></linearGradient></defs><circle class="track" cx="50" cy="50" r="42"/><circle class="arc" cx="50" cy="50" r="42" pathLength="100"/><circle class="arc2" cx="50" cy="50" r="33" pathLength="100"/></svg><i class="sg"></i></div><strong><span class="sg-plain">Smearguru is painting your plan…</span><span class="sg-deep">Smearguru is digging deeper…</span></strong><span id="plan-load-sub">Planning</span></div></div>
     </section>
   </div>
 
@@ -1256,19 +1288,19 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
     <h2 id="h-rules">PokeMMO breeding rules this planner follows</h2>
     <ul>
       <li><b>Both parents are consumed.</b> The Daycare keeps both parents and any items they hold, so every parent in the tree is used up.</li>
-      <li><b>Compatibility.</b> Parents must be opposite genders and share an egg group. Ditto breeds with anything that can breed (not with another Ditto). Pokémon in the Undiscovered group can't breed, and in PokeMMO neither can Shedinja. Babies like Pichu, Riolu and Happiny can once they evolve, so the plan uses them and says to evolve them first. Genderless Pokémon breed with Ditto or with another Pokémon of their own line, such as Beldum with Metang.</li>
+      <li><b>Compatibility.</b> Parents must be opposite genders and share an egg group. Ditto breeds with anything that can breed (not with another Ditto). Pokémon in the Undiscovered group can't breed, and in PokeMMO neither can Shedinja. Nidorina and Nidoqueen can, unlike in the main games. Babies like Pichu, Riolu and Happiny can once they evolve, so the plan uses them and says to evolve them first. Genderless Pokémon breed with Ditto or with another Pokémon of their own line, such as Beldum with Metang.</li>
       <li><b>Species.</b> The egg is the mother's species at its first evolution stage. With Ditto, it is the other parent's species. Nidoran and Volbeat/Illumise are the exception: their eggs hatch as Nidoran♀ or Nidoran♂, Illumise or Volbeat, depending on the egg's gender, so a male egg from a Nidoran♀ is a Nidoran♂.</li>
-      <li><b>Incense babies.</b> These babies only hatch when a parent holds the matching incense: <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-sea"/></svg>Sea Incense, Azurill</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-lax"/></svg>Lax Incense, Wynaut</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-full"/></svg>Full Incense, Munchlax</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-odd"/></svg>Odd Incense, Mime Jr.</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-rock"/></svg>Rock Incense, Bonsly</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-rose"/></svg>Rose Incense, Budew</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-pure"/></svg>Pure Incense, Chingling</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-luck"/></svg>Luck Incense, Happiny</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-wave"/></svg>Wave Incense, Mantyke</span>. Without it the egg is the next stage (Marill, Wobbuffet, Snorlax and so on). The incense uses that parent's item slot. When your goal is one of these babies, the plan puts the incense in the last breed. Each incense costs $9,600 at the mart.</li>
+      <li><b>Incense babies.</b> These babies only hatch when a parent holds the matching incense: <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-sea"/></svg>Sea Incense, Azurill</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-lax"/></svg>Lax Incense, Wynaut</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-full"/></svg>Full Incense, Munchlax</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-odd"/></svg>Odd Incense, Mime Jr.</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-rock"/></svg>Rock Incense, Bonsly</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-rose"/></svg>Rose Incense, Budew</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-pure"/></svg>Pure Incense, Chingling</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-luck"/></svg>Luck Incense, Happiny</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-wave"/></svg>Wave Incense, Mantyke</span>. Without it the egg is the next stage (Marill, Wobbuffet, Snorlax and so on). The incense uses that parent's item slot. When your goal is one of these babies, the plan puts the incense in the last breed. Each incense is sold at the Daycare: $4,800 for Sea and Lax Incense, $9,600 for the others.</li>
       <li><b>One item per parent.</b> A Power item (brace) guarantees that parent's IV in its stat: <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-0"/></svg>Power Weight HP</span>, <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-1"/></svg>Power Bracer Attack</span>, <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-2"/></svg>Power Belt Defense</span>, <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-3"/></svg>Power Lens Sp. Atk</span>, <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-4"/></svg>Power Band Sp. Def</span>, <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-5"/></svg>Power Anklet Speed</span>. Two parents can lock two different stats.</li>
       <li><b>Shared stats carry over.</b> The egg copies three IVs from its parents (braced stats count among them) and each other IV becomes the parents' average, rounded down, so a stat never lands below the lower parent. So a stat where both parents are 31 is always 31, and one where both have 25 or more is always 25+ (see Egg IV odds). That is why every breed in the plan pairs parents that share all but one stat each, and why each extra 31 doubles the number of parents.</li>
       <li><b>Nature.</b> A parent holding an <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-6"/></svg>Everstone</span> passes its nature. It can't hold a brace in the same breed, which is why a fixed nature roughly doubles the parents needed.</li>
-      <li><b>Ability.</b> The ability comes from the mother, or from the non-Ditto parent when breeding with Ditto. Hidden abilities pass about 60% of the time. A hidden ability also passes from a father of the egg's own line (a male Lucario with a female Lucario), because PokeMMO checks the species for it, not the gender. Otherwise a male or genderless Pokémon only passes its ability when bred with Ditto. Other abilities pass 80% of the time. The planner keeps the parent with your ability on the mother's side and shows the overall chance.</li>
+      <li><b>Ability.</b> The ability comes from the mother, or from the non-Ditto parent when breeding with Ditto. Hidden abilities pass about 60% of the time. A hidden ability also passes from a father of the egg's own line (a male Lucario with a female Lucario), because PokeMMO checks the species for it, not the gender, and from either of two genderless parents of one line (an alpha Magneton with a Magnemite). Otherwise a male or genderless Pokémon only passes its ability when bred with Ditto. Other abilities pass 80% of the time. The planner keeps the parent with your ability on the mother's side and shows the overall chance.</li>
       <li><b>Egg moves.</b> The egg gets every egg move either parent knows, as long as its species can learn it. The planner puts a parent who knows your egg moves in the final breed, and can chain them through other species that also have the move as an egg move (those come in as the father, since the mother sets the species).</li>
       <li><b>Gender selection.</b> You can pay the Daycare to choose the egg's gender. The common gender costs $5,000, the same as either gender of a 1:1 species; the rare gender costs $9,000 for 3:1 species and $21,000 for 7:1 (a female Charmander or Lucario, say). Alpha, shiny or same-species parents don't change the price. The plan picks a gender whenever the child is used as a parent later, and for the final egg when the Pokémon you want only comes in one gender (Vespiquen, Gallade, Froslass, Nidoking and so on).</li>
       <li><b>Alphas.</b> An egg is only alpha when both parents are alpha (with Ditto, an alpha Ditto). Tick Alpha on your goal to breed one: the plan then uses only your alphas. With a normal goal an alpha can still be a parent, and its card shows the alpha mark.</li>
       <li><b>What the planner counts as guaranteed.</b> Only braced stats and stats both parents share. Any extra 31s from the random third inherited IV are luck and not counted.</li>
     </ul>
-    <p class="muted small">Sources: <a href="https://pokemmo.shoutwiki.com/wiki/Breeding" target="_blank" rel="noopener">PokeMMO Wiki: Breeding</a>, <a href="https://pokemmo.fandom.com/wiki/Breeding" target="_blank" rel="noopener">the older PokeMMO Fandom wiki</a> and <a href="https://www.pikammo.fr/Pokemmo/en/tools/breeding" target="_blank" rel="noopener">PikaMMO breeding guide</a>. Egg moves are PokeMMO's own lists, from the game client via <a href="https://mmobreeder.com/egg-moves" target="_blank" rel="noopener">MMOBreeder's egg move page</a> (PokeMMO teaches many main-game egg moves with tutors instead). Species, egg groups, gender ratios, abilities and who can learn each TM come from Pokémon Showdown's data, which can differ from PokeMMO in places; if you spot a mistake, <a href="https://github.com/ssmith130/PokeMMOBreeder/issues/new" target="_blank" rel="noopener">report it</a>. TM prices are mart prices from the PokeMMO Wiki; held item prices are guesses. Box icons, item icons and the Smeargle box icon behind the Smearguru logo are from or based on <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener">PokeAPI/sprites</a>. Unofficial fan tool, not affiliated with PokeMMO; Pokémon © Nintendo, Game Freak and The Pokémon Company.</p>
+    <p class="muted small">Sources: <a href="https://pokemmo.shoutwiki.com/wiki/Breeding" target="_blank" rel="noopener">PokeMMO Wiki: Breeding</a>, <a href="https://pokemmo.fandom.com/wiki/Breeding" target="_blank" rel="noopener">the older PokeMMO Fandom wiki</a> and <a href="https://www.pikammo.fr/Pokemmo/en/tools/breeding" target="_blank" rel="noopener">PikaMMO breeding guide</a>. Egg moves are PokeMMO's own lists, from the game client via <a href="https://mmobreeder.com/egg-moves" target="_blank" rel="noopener">MMOBreeder's egg move page</a> (PokeMMO teaches many main-game egg moves with tutors instead). Species, egg groups, gender ratios, abilities, base stats and who can learn each TM come from Pokémon Showdown's data, checked against the <a href="https://pokemmo.shoutwiki.com/" target="_blank" rel="noopener">PokeMMO Wiki</a> (November 2026) and given PokeMMO's own ability names; if you spot a mistake, <a href="https://github.com/ssmith130/PokeMMOBreeder/issues/new" target="_blank" rel="noopener">report it</a>. TM prices are mart prices from the PokeMMO Wiki; held item prices are guesses. Box icons, item icons and the Smeargle box icon behind the Smearguru logo are from or based on <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener">PokeAPI/sprites</a>. Unofficial fan tool, not affiliated with PokeMMO; Pokémon © Nintendo, Game Freak and The Pokémon Company.</p>
   </section>
   </div>
 
@@ -1574,10 +1606,15 @@ const itemIcon = (i) => `<svg class="item-ic" aria-hidden="true"><use href="#it-
 const incenseIcon = (name) => `<svg class="item-ic" aria-hidden="true"><use href="#it-in-${name.split(' ')[0].toLowerCase()}"/></svg>`;
 const braceFan = () => `<span class="item-fan" aria-hidden="true">${BRACE.map((_, i) => itemIcon(i)).join('')}</span>`;
 const NATURES = ['Adamant','Bashful','Bold','Brave','Calm','Careful','Docile','Gentle','Hardy','Hasty','Impish','Jolly','Lax','Lonely','Mild','Modest','Naive','Naughty','Quiet','Quirky','Rash','Relaxed','Sassy','Serious','Timid'];
+// PokeMMO's own names for abilities that Showdown's data spells another way: the game renamed two newer ones
+// (PokeMMO Wiki species pages; the client's strings_en.xml) and keeps the Gen 5 spelling of two older ones (its
+// game data export says "Lightningrod"). Names typed, pasted, imported or saved the other way are read as the site's.
+const ABILITY_NAMES = { 'Neutralizing Gas': 'Reactive Gas', 'Slush Rush': 'Snow Plow', Lightningrod: 'Lightning Rod', Compoundeyes: 'Compound Eyes' };
+const abil = (a) => { const t = typeof a === 'string' ? a.slice(0, 40).trim() : ''; return ABILITY_NAMES[t] || t; };
 const PRICE_FIELDS = [
   ['brace', 'Brace, any stat', 10000],
   ['everstone', 'Everstone (GTL)', 5890],
-  ['incense', 'Incense, any kind', 9600],
+  ['incense', 'Incense (Sea and Lax are half)', 9600],
   ['gender11', 'Gender pick, 1:1 or the common gender', 5000],
   ['gender31', 'Gender pick, rare gender of 3:1', 9000],
   ['gender71', 'Gender pick, rare gender of 7:1', 21000],
@@ -1697,9 +1734,9 @@ function normalizeData(d) {
   const P = P0.gender31 === 10000 && P0.gender71 === 25000 ? { ...P0, gender31: 9000, gender71: 21000 } : P0;
   return {
     target: { species: str(t.species), ivs: ivList(t.ivs), gender: t.gender === 'F' || t.gender === 'M' ? t.gender : 'A', nature: NATURES.includes(t.nature) ? t.nature : '',
-      ability: str(t.ability), wantMoves: !!t.wantMoves, moves: strs(t.moves), shiny: t.shiny === true, ot: t.ot === true, alpha: t.alpha === true, costume: okCostume(str(t.species), t.costume) },
+      ability: abil(t.ability), wantMoves: !!t.wantMoves, moves: strs(t.moves), shiny: t.shiny === true, ot: t.ot === true, alpha: t.alpha === true, costume: okCostume(str(t.species), t.costume) },
     mons: d.mons.filter((m) => m && typeof m === 'object').slice(0, 63).map((m) => ({ species: str(m.species), gender: ['F', 'M', 'N'].includes(m.gender) ? m.gender : 'F',
-      ivs: ivList(m.ivs), nature: NATURES.includes(m.nature) ? m.nature : '', ability: str(m.ability), moves: strs(m.moves), qty: Math.max(1, Math.min(20, parseInt(m.qty, 10) || 1)), shiny: m.shiny === true, ot: m.ot === true, alpha: m.alpha === true, costume: okCostume(str(m.species), m.costume) })),
+      ivs: ivList(m.ivs), nature: NATURES.includes(m.nature) ? m.nature : '', ability: abil(m.ability), moves: strs(m.moves), qty: Math.max(1, Math.min(20, parseInt(m.qty, 10) || 1)), shiny: m.shiny === true, ot: m.ot === true, alpha: m.alpha === true, costume: okCostume(str(m.species), m.costume) })),
     prices: Object.fromEntries(Object.entries(defaultPrices()).map(([k, v]) => [k, typeof P[k] === 'number' && isFinite(P[k]) ? P[k] : v])),
     extras: Array.isArray(d.extras) ? d.extras.filter((k, i, a) => EXTRA[k] && a.indexOf(k) === i) : [],
     mode: d.mode === 'cost' ? 'cost' : 'breeds', buys: normalizeBuys(d.buys, d.buy), exact: !!d.exact,
@@ -1724,7 +1761,7 @@ function cleanLuck(a) {
         rows: (Array.isArray(e.rows) ? e.rows : []).filter((x) => Array.isArray(x) && Number.isInteger(x[0]) && x[0] >= 0 && x[0] < 63).map((x) => [x[0], str(x[1])]).slice(0, 64),
         sigs: (Array.isArray(e.sigs) ? e.sigs : []).filter(sig).slice(0, 64),
         mon: { species: str(m.species), gender: ['F', 'M', 'N'].includes(m.gender) ? m.gender : 'F', ivs: ivList(m.ivs), nature: NATURES.includes(m.nature) ? m.nature : '',
-          ability: str(m.ability), moves: strs(m.moves), shiny: m.shiny === true, ot: m.ot === true, alpha: m.alpha === true, costume: str(m.costume) } };
+          ability: abil(m.ability), moves: strs(m.moves), shiny: m.shiny === true, ot: m.ot === true, alpha: m.alpha === true, costume: str(m.costume) } };
     }),
   }));
 }
@@ -2107,10 +2144,10 @@ function changed() { boxSyncMsg = ''; save(); schedule(); syncBuildUi(); renderP
 // Picking one fills in the goal and starts a fresh Pokémon list. Only real egg moves go into the goal;
 // moves learned another way are listed in the build's notes. `items` are the TMs and held items it adds.
 const PRESETS = [
-  { key: 'breloom', label: 'Catching Breloom', species: 'Breloom', nature: 'Adamant', ability: 'Poison Heal', eggMoves: ['False Swipe'], items: ['toxic-orb'],
+  { key: 'breloom', label: 'Catching Breloom', species: 'Breloom', nature: 'Adamant', ability: 'Poison Heal', eggMoves: [], items: ['toxic-orb', 'tm-false-swipe'],
     sets: [{ label: 'Atk + Spe', ivs: [null, 31, null, null, null, 31] }],
     items_show: ['Toxic Orb'], moves: ['False Swipe', 'Spore'], facts: [],
-    notes: ['False Swipe is an egg move, so the plan needs a male that knows it. Tick "Teach False Swipe with the TM instead" to skip that and buy the TM.',
+    notes: ['False Swipe isn\'t an egg move in PokeMMO, so teach it with the TM after hatching (or breed from a parent that already knows it: TM moves pass on too).',
       'Spore isn\'t an egg move. Shroomish learns it by level-up.'] },
   { key: 'smeargle', label: 'Catching Smeargle', species: 'Smeargle', nature: 'Adamant', ability: 'Technician', eggMoves: [],
     sets: [{ label: 'Ideal 5×31', ivs: [31, 31, 31, null, 31, 31], note: 'Everything but SpA at 31.' },
@@ -2125,7 +2162,7 @@ const PRESETS = [
     sets: [{ label: 'Atk + Spe', ivs: [null, 31, null, null, null, 31] }],
     items_show: ['Choice Band'], moves: ['Icicle Spear', 'Shell Smash', 'Rock Blast', 'Ice Shard'], facts: [['EVs', '252 Atk, 252 Spe']],
     notes: ['Skill Link is one of Cloyster\'s regular abilities, so it passes from the mother 80% of the time.',
-      'Rock Blast is an egg move for Shellder. Tick it under "I want egg moves" to breed it in, or skip it: Shell Smash, Icicle Spear and Ice Shard are learned another way.'] },
+      'Rock Blast isn\'t an egg move in PokeMMO: Shellder and Cloyster learn it from a TM. Shell Smash, Icicle Spear and Ice Shard are learned by level-up, so there is nothing to breed in.'] },
   { key: 'dusknoir', label: 'Fossil farming Dusknoir', species: 'Dusknoir', nature: 'Bold', ability: 'Frisk', eggMoves: [], items: ['tm-thief'],
     sets: [{ label: 'HP + Def', ivs: [31, null, 31, null, null, null], note: 'SpD as high as you can get.' },
       { label: '+ SpD (ideal)', ivs: [31, null, 31, null, 31, null], note: 'SpD at 31 too.' }],
@@ -2605,7 +2642,8 @@ function renderFinder() {
   if (carriers.length) h += `<p class="small">Also an egg move for ${andList(carriers.map(esc))}, so a male of those that already knows it works too.</p>`;
   if (routes.has(line) && routes.get(line).steps === 0) h += `<p class="small">${esc(s.n)}'s own line learns it too (${routes.get(line).learn.map(([name, how]) => `${esc(name)} ${howLabel(how)}`).join(', ')}), so a male of its own species works as well.</p>`;
   const chains = rows.some(([, r]) => r.steps > 0) ? 'A chain means breeding the male on the left with a female of the next Pokémon to get a male that knows the move, and so on. ' : '';
-  h += '<p class="small muted">' + chains + 'Female-only and genderless Pokémon can\'t be fathers, so they aren\'t listed. Moves come from Pokémon Showdown\'s Gen 3 to 5 data, which can differ from PokeMMO, so check a father\'s moves in game.</p>';
+  h += '<p class="small muted">' + chains + 'Female-only and genderless Pokémon can\'t be fathers, so they aren\'t listed. Egg moves are PokeMMO\'s own lists, but who learns a move by level-up, TM or tutor comes from Pokémon Showdown\'s Gen 3 to 5 data, which can differ from PokeMMO, so check a father\'s moves in game.</p>';
+  if (finder.move === 'Volt Tackle') h += '<p class="small warn-text">Volt Tackle is different: Pichu eggs only get it when the Pikachu or Raichu parent holds a Light Ball (PokeMMO breeding guides), not from a parent that knows it.</p>';
   const t = state.target;
   if (sp(t.species) === s && !(t.wantMoves && t.moves.includes(finder.move))) h += `<div><button class="btn mini" type="button" id="finder-add">Add ${esc(finder.move)} to my goal</button></div>`;
   out.innerHTML = h;
@@ -3112,7 +3150,7 @@ function run() {
 // as deep as before. "Look for a better plan" searches with everything you have now and keeps the old plan
 // unless the new one does better.
 const LOCK_KEY = 'pokemmo-breeding-locks', LOCK_MAX = 8;
-let lockSkip = '', lockNote = '', lockCmp = null, patchJob = null, planKeyNow = '', lockStore = null;
+let lockSkip = '', lockNote = '', lockQuiet = false, lockCmp = null, patchJob = null, planKeyNow = '', lockStore = null;
 const lockKeyOf = (input) => hashStr(JSON.stringify([input.target, input.prices, input.opts]));
 function lockMemo() {
   if (!lockStore) { try { const o = JSON.parse(localStorage.getItem(LOCK_KEY)); lockStore = o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { lockStore = {}; } }
@@ -3331,7 +3369,7 @@ function showLock(lk, base, tree, note) {
     note = `<strong>Your Pokémon changed since this plan was made.</strong> It still has every Pokémon it uses, so it stays as it is instead of searching again. ${betterBtn} with what you have now${lk.level ? ' (it searches as deep as this plan did, so it can take a while)' : ''}.`;
   lockNote = note ? `<div class="notice ok lock-note">${note}</div>` : '';
   showResult(out, retry);
-  lockNote = '';
+  lockNote = ''; lockQuiet = false;
 }
 // a finished search: it becomes the locked plan for its goal (unless it lost to the one it was looking to beat)
 function gotResult(out, retry) {
@@ -3344,8 +3382,13 @@ function gotResult(out, retry) {
     const key = (r) => (costFirst ? [r.cost, r.breeds] : [r.breeds, r.cost]);
     const [a1, a2] = tree ? key(tree) : [Infinity, Infinity], [b1, b2] = key(cmp.tree);
     if (!(a1 < b1 || (a1 === b1 && a2 < b2))) {
-      const l = keepLock({ ...cmp.lk, psig, level: Math.max(cmp.lk.level, level) }, skey, cmp.tree);
-      return showLock(l, base, cmp.tree, `<strong>No better plan found.</strong> The search with everything you have now didn't beat this one, so it stays.`);
+      // a search that ran to the end proves this plan can't be beaten, so it no longer counts as cut short
+      const full = tree ? !out.truncated : !out.truncated && !(retry && retry.truncated);
+      const lk0 = full && cmp.lk.out.truncated ? { ...cmp.lk, out: { ...cmp.lk.out, truncated: false, timedOut: false, narrowed: false } } : cmp.lk;
+      const l = keepLock({ ...lk0, psig, level: Math.max(cmp.lk.level, level) }, skey, cmp.tree);
+      // one note instead of a green "no better" over a red "cut short": the step limit, if it was hit, is a line in it
+      lockQuiet = true;
+      return showLock(l, base, cmp.tree, `<strong>No better plan found.</strong> The ${level ? 'deeper ' : ''}search with everything you have now didn't beat this one, so it stays.${full ? '' : ` It also hit its step limit, so a shorter plan may still exist${deepBtn()}.`}`);
     }
   }
   if (tree && skey) storeLock(skey, { out, retry, level, psig, luck: luckSig() });
@@ -3388,12 +3431,24 @@ document.addEventListener('focusout', (e) => { if (isField(e.target)) { typing =
 // The loading cover over the plan: shown while #plan-status has its spinner (Planning, Checking deeper, Updating the plan),
 // after a short wait so a quick update doesn't flash it. It sits below the panel head so Copy link/code stay usable.
 document.documentElement.style.setProperty('--logo', `url("${document.querySelector('.logo').src}")`);
-let planLoadT = 0;
+let planLoadT = 0, deepTick = 0, deepFrom = 0;
 new MutationObserver(() => {
   const on = !!$('plan-status').querySelector('.spin');
   clearTimeout(planLoadT);
+  const isDeep = on && !!(planInput && planInput.deepLevel) && /deeper/i.test($('plan-status').textContent);
+  $('plan-load').classList.toggle('deep', isDeep);
+  if (!isDeep) { clearInterval(deepTick); deepTick = 0; }
   if (!on) { $('results-panel').classList.remove('is-loading'); return; }
-  $('plan-load-sub').textContent = $('plan-status').textContent.trim() + '…';
+  if (isDeep) {
+    // "Checking deeper · 16 times the usual search · 0:42": the timer counts up, since a deep check can take minutes
+    const times = 4 ** planInput.deepLevel;
+    if (!deepTick) deepFrom = Date.now();
+    const tick = () => {
+      const sec = Math.floor((Date.now() - deepFrom) / 1000);
+      $('plan-load-sub').innerHTML = `${times} times the usual search · <span class="sg-time">${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}</span>`;
+    };
+    tick(); if (!deepTick) deepTick = setInterval(tick, 1000);
+  } else $('plan-load-sub').textContent = $('plan-status').textContent.trim() + '…';
   planLoadT = setTimeout(() => {
     const head = $('results-panel').querySelector('.panel-head');
     $('plan-load').style.top = `${head.offsetTop + head.offsetHeight}px`;
@@ -3704,16 +3759,20 @@ function showResult(out, retry) {
       head = `<div class="notice"><strong>Your Pokémon can't make this on their own.</strong> Here is the plan if you buy or catch the parents on the dashed cards. Once you have one, press "Mark as obtained" on its card. Tick 1×31 under "Buy parents on the GTL" to keep this view.</div>`;
     } else {
       const t = state.target;
-      const why = [];
+      const why = [], have = (planInput && planInput.pool) || [], tLineN = dex.lineOf(t.species);
+      // only the things none of the Pokémon have are listed: with a Jolly parent in the box, "check you have a Jolly
+      // parent" sent people looking for one when the real cause was the search's step limit
+      const hasNat = have.some((p) => p.nature === t.nature);
+      const hasAbil = have.some((p) => !p.isDitto && dex.lineOf(p.species) === tLineN && dex.sameAbility(p.species, p.ability, t.species, t.ability));
       // 0 IVs are never bought, so they have to come from your own Pokémon
       const zeros = STAT_LABEL.filter((_, i) => t.ivs[i] === 0 && !(planInput && planInput.pool.some((p) => p.ivs[i] === 0)));
       if (zeros.length) why.push(`a Pokémon with ${zeros.map((l) => `0 ${l}`).join(' and ')} that can breed into it (a 0 IV can't be bought here, so it has to come from your own Pokémon; a Ditto with it works for any line)`);
-      if (t.ability) why.push(sp(t.species) && sp(t.species).h === t.ability
+      if (t.ability && !hasAbil) why.push(sp(t.species) && sp(t.species).h === t.ability
         ? `a Pokémon of the ${esc(t.species)} line with its hidden ability (${esc(t.ability)}, or the hidden ability of the species it is, like a Justified Lucario for a Prankster Riolu): a mother, a father bred with a mother of the line, or one bred with Ditto`
         : `a parent of the ${esc(t.species)} line with ${esc(t.ability)} (it must come from the mother side)`);
       const bred = bredMoves(), withTm = bred.filter(tmOf);
-      if (bred.length) why.push(`a parent that knows ${bred.map(esc).join(', ')}${withTm.length ? ` (or tick "Teach ${esc(withTm[0])} with the TM instead" under your goal)` : ''}`);
-      if (t.nature) why.push(`${/^[AEIOU]/.test(t.nature) ? 'an' : 'a'} ${esc(t.nature)} parent${state.useBox && state.boxOnly ? ' in your box' : ', or allow buying one'}`);
+      if (bred.length && !have.some((p) => bred.every((mv) => (p.moves || []).some((x) => x.toLowerCase() === mv.toLowerCase())))) why.push(`a parent that knows ${bred.map(esc).join(', ')}${withTm.length ? ` (or tick "Teach ${esc(withTm[0])} with the TM instead" under your goal)` : ''}`);
+      if (t.nature && !hasNat) why.push(`${/^[AEIOU]/.test(t.nature) ? 'an' : 'a'} ${esc(t.nature)} parent${state.useBox && state.boxOnly ? ' in your box' : ', or allow buying one'}`);
       const ts = sp(t.species);
       // Genderless lines breed only with Ditto or their own line.
       const dittoNote = ts && ts.g === 'N' ? ` ${esc(ts.n)} is genderless, so it only breeds with Ditto or with Pokémon of its own line, and Ditto can't be bred.` : '';
@@ -3721,11 +3780,11 @@ function showResult(out, retry) {
       if (t.alpha) why.unshift('enough alpha parents (an egg is only alpha when both parents are alpha, so every parent in the plan has to be one of your alphas)');
       if (t.shiny && t.ot) why.unshift(`a shiny of the ${esc(dex.lineOf(t.species))} line you caught yourself (ticked "Caught OT") that can be the mother, or a father with a shiny ${esc(dex.lineOf(t.species))} mother or a shiny Ditto (your OT only carries to an egg of its own species)`);
       if (t.shiny) why.unshift('enough shiny parents (a shiny only breeds with another shiny, so every parent in the plan has to be one of your shinies)');
-      box.innerHTML = `<div class="notice"><strong>No plan found.</strong> ${why.length ? 'Check that you have ' + why.join('; ') + '.' : dittoNote ? '' : 'Check genders and egg groups: each breed needs a female and a male that share an egg group, or a Ditto.'}${dittoNote}${state.useBox && state.boxOnly ? ' "Only use Pokémon from my box" is ticked, so no plan that buys parents is offered.' : ''}${out.truncated ? ` The search also hit its limit${out.timedOut ? ' (this device ran out of time)' : ''}; try fewer Pokémon${deepBtn()}.` : ''}</div><div class="closest" id="closest" hidden></div>`;
+      box.innerHTML = `<div class="notice"><strong>No plan found.</strong> ${why.length ? 'Check that you have ' + why.join('; ') + '.' : out.truncated ? '' : dittoNote ? '' : 'Check genders and egg groups: each breed needs a female and a male that share an egg group, or a Ditto.'}${dittoNote}${state.useBox && state.boxOnly ? ' "Only use Pokémon from my box" is ticked, so no plan that buys parents is offered.' : ''}${out.truncated ? (why.length ? ` The search also hit its limit${out.timedOut ? ' (this device ran out of time)' : ''}; try fewer Pokémon${deepBtn()}.` : ` The search hit its step limit${out.timedOut ? ' (this device ran out of time)' : ''} before it found one, so a plan may still exist. Try fewer Pokémon${deepBtn()}.`) : ''}</div><div class="closest" id="closest" hidden></div>`;
       closestChecks(planInput);
       return;
     }
-  } else if (out.truncated) {
+  } else if (out.truncated && !lockQuiet) {
     head = out.timedOut
       ? `<div class="notice"><strong>${deep.level ? 'Deeper check cut short too' : 'Search cut short'}.</strong> This plan works, but this device ran out of time before the search finished, so a shorter one may exist and another computer may show a different plan. Removing Pokémon you don't need speeds it up${deepBtn()}.</div>`
       : out.narrowed
@@ -3755,7 +3814,7 @@ function showResult(out, retry) {
   const lines = [];
   t.braces.forEach((c, i) => { if (c) lines.push([`${itemIcon(i)}${BRACE[i]} × ${c}`, c * P.brace]); });
   if (t.ever) lines.push([`${itemIcon(EVERSTONE)}Everstone × ${t.ever}`, t.ever * P.everstone]);
-  t.incense.forEach((name) => lines.push([`${incenseIcon(name)}${esc(name)} × 1`, P.incense]));
+  t.incense.forEach((name) => lines.push([`${incenseIcon(name)}${esc(name)} × 1`, Planner.incensePrice(name, P.incense)]));
   if (t.genderCount) lines.push([`Gender picks × ${t.genderCount}`, t.gender]);
   const buyTotal = t.buys.reduce((a, r) => a + r.cost, 0);
   if (t.buys.length) lines.push([`Pokémon to buy × ${t.buys.length}`, buyTotal]);
@@ -4598,7 +4657,7 @@ function cleanBoxMon(m) {
   if (!m || typeof m !== 'object' || !str(m.species).trim()) return null;
   const species = str(m.species).trim(), gs = genderChoices(species);
   return { id: okId(m.id) ? m.id : newPid(), species, nick: str(m.nick).trim().slice(0, 20), gender: gs.includes(m.gender) ? m.gender : gs[0],
-    ivs: ivList(m.ivs), nature: NATURES.includes(m.nature) ? m.nature : '', ability: str(m.ability), moves: strs(m.moves).slice(0, 8), from: okSig(m.from) ? m.from : '', alpha: m.alpha === true, shiny: m.shiny === true, ot: m.ot === true, level: okLevel(m.level), costume: okCostume(species, m.costume), egg: m.egg === true,
+    ivs: ivList(m.ivs), nature: NATURES.includes(m.nature) ? m.nature : '', ability: abil(m.ability), moves: strs(m.moves).slice(0, 8), from: okSig(m.from) ? m.from : '', alpha: m.alpha === true, shiny: m.shiny === true, ot: m.ot === true, level: okLevel(m.level), costume: okCostume(species, m.costume), egg: m.egg === true,
     noBreed: m.noBreed === true, gid: okGid(m.gid) ? m.gid : '' };
 }
 function cleanBox(b, i) {
@@ -5471,6 +5530,7 @@ function importGender(mon, gender, problems) {
   if (!mon.gender && sp(mon.species)) { mon.gender = gs[0]; problems.push(`No gender found, so it is set to ${G_LABEL[gs[0]].slice(2).toLowerCase()}.`); }
 }
 function importAbility(mon, text, problems) {
+  text = abil(text);
   const s = sp(mon.species), c = s && closestIn(text, [...s.a, s.h].filter(Boolean), true);
   if (c && c.score >= 0.6) mon.ability = c.name;
   else if (text) problems.push(`Ability "${text}" isn't one ${mon.species || 'it'} can have.`);
@@ -6572,7 +6632,7 @@ function impMap(cells, missed, here, old, gone) {
     const r = cells.get(s), at = s === here ? ' here' : '', o = old && old[s];
     if (o && gone.has(s) && !missed.includes(s)) return `<span class="old gone${at}"${mapMark(o)}>${sprite(o.species, 0.7, o.costume, !!o.shiny)}${mapHA(o)}</span>`;
     if (o && !r && !missed.includes(s)) return `<span class="old${at}"${mapMark(o)}>${sprite(o.species, 0.7, o.costume, !!o.shiny)}${mapHA(o)}</span>`;
-    return missed.includes(s) ? `<span class="miss${at}"></span>` : !r ? `<span class="${at.trim()}"></span>` : !r.read ? `<span class="${r.egg ? 'egg' : 'seen'}${at}"></span>` : `<span class="got${r.read.problems.length ? ' bad' : ''}${at}"${mapMark(r.read.mon)}${r.read.mon.costume ? ` title="${esc(r.read.mon.costume)} ${esc(r.read.mon.species)}"` : ''}>${sprite(r.read.mon.species, 0.7, r.read.mon.costume)}${mapHA(r.read.mon)}</span>`;
+    return missed.includes(s) ? `<span class="miss${at}"></span>` : !r ? `<span class="${at.trim()}"></span>` : !r.read ? `<span class="${r.egg ? 'egg' : 'seen'}${at}"></span>` : `<span class="got${r.read.problems.length ? ' bad' : ''}${at}"${mapMark(r.read.mon)}${r.read.mon.costume ? ` title="${esc(r.read.mon.costume)} ${esc(r.read.mon.species)}"` : ''}>${sprite(r.read.mon.species, 0.7, r.read.mon.costume, !!r.read.mon.shiny)}${mapHA(r.read.mon)}</span>`;
   }).join('')}</div>`;
 }
 function impRow(it, i) {
@@ -7021,6 +7081,20 @@ $('box-stats-body').addEventListener('click', (e) => {
 $('box-stats-body').addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && e.target.closest('.bs-cell') && (statsPin != null || statsHover != null)) { statsPin = statsHover = null; lightStats(); }
 });
+// ---------- the header on phones ----------
+// The intro is open on a phone's first visit and folded after that (the open/shut choice is remembered), and the
+// theme switch moves into the header's "About this site" row so it doesn't take a row above the tabs.
+(function phoneHead() {
+  const KEY = 'pokemmo-breeding-intro', head = document.querySelector('header.top'), btn = $('intro-btn'), row = $('head-row');
+  const seg = document.querySelector('.topbar .seg'), home = seg.parentElement, mq = matchMedia('(max-width: 600px)');
+  let shut = false;
+  try { const v = localStorage.getItem(KEY); shut = v === 'shut' || v === 'seen'; if (v == null) localStorage.setItem(KEY, 'seen'); } catch (e) {}
+  const show = () => { head.classList.toggle('intro-shut', shut); btn.setAttribute('aria-expanded', String(!shut)); };
+  btn.addEventListener('click', () => { shut = !shut; show(); try { localStorage.setItem(KEY, shut ? 'shut' : 'open'); } catch (e) {} });
+  const place = () => { if (mq.matches) row.appendChild(seg); else home.appendChild(seg); };
+  mq.addEventListener('change', place);
+  show(); place();
+})();
 // ---------- searching the boxes ----------
 // The search above the box: pick Pokémon, egg groups, moves, abilities, natures, types, IVs or marks from the list
 // (each becomes a chip), or just type. Matching spots light up like the IV stats bars do, and a line under the field
@@ -7079,7 +7153,7 @@ function bsWord(m, text) {
     if (w === 'male' || w === '♂') return m.gender === 'M';
     const x = w.match(/^([0-6])[x×](31)?\+?$/);
     if (x) return !m.egg && n31(m) >= +x[1];
-    return hay.includes(w);
+    return hay.includes(w) && (hay.startsWith(w) || new RegExp('[|\\s(-]' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(hay));
   });
 }
 function bsActive() { return !!bs && (bs.chips.length > 0 || !!bs.text.trim()); }
@@ -7127,7 +7201,7 @@ function bsRender() {
   const multi = $('bs-q').parentElement;
   multi.querySelectorAll('.pill').forEach((p) => p.remove());
   $('bs-q').insertAdjacentHTML('beforebegin', bsPilled().map((c) => `<span class="pill">${BS_KIND[c[0]] && c[0] !== 't' && c[0] !== 'x' ? `<span class="bs-k">${BS_KIND[c[0]]}</span>` : ''}${esc(bsLabel(c))}<button type="button" data-bsdel="${esc(c)}" aria-label="Remove ${esc(bsLabel(c))}">×</button></span>`).join(''));
-  $('bs-q').placeholder = bsPilled().length ? 'Add more…' : 'Search: Pokémon, egg group, move, ability, nature…';
+  bsPlaceholder();
   $('bs-clear').hidden = !bsActive();
   const iv = bs.chips.find((c) => c[0] === 'i');
   $('bs-ivs').value = iv ? iv.slice(2) : '';
@@ -7149,6 +7223,12 @@ function bsResults() {
   out.innerHTML = h;
   out.hidden = false;
 }
+// the long placeholder doesn't fit a phone's search field, so phones get a short one
+function bsPlaceholder() {
+  $('bs-q').placeholder = bsPilled().length ? 'Add more…' : matchMedia('(max-width: 600px)').matches ? 'Search your boxes…' : 'Search: Pokémon, egg group, move, ability, nature…';
+}
+bsPlaceholder();
+matchMedia('(max-width: 600px)').addEventListener('change', bsPlaceholder);
 $('bs-q').addEventListener('input', () => { bs.text = $('bs-q').value; $('bs-clear').hidden = !bsActive(); lightStats(); });
 $('bs-q').addEventListener('keydown', (e) => {
   // Esc with the list closed clears what's typed, then the chips
