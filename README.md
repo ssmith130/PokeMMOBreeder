@@ -125,8 +125,8 @@ breeds: which parents to pair, what each one holds, which gender to pay for, and
   ability, or a Pokémon that can breed with it knows one of its egg moves, the check also tries the build with that
   ability and with the two egg moves most of your Pokémon know that suit the role (no Flail on a special attacker), and the card starts on the best version that works
   (all of them together if possible). Ability and Egg move dropdowns pick another; the card shows how likely the
-  ability is to pass on. Spore isn't an egg move in the Gen 5 data (Shroomish learns it by level), so a Breloom card
-  offers False Swipe instead.
+  ability is to pass on. Neither Spore nor False Swipe is an egg move in PokeMMO (Shroomish learns Spore by level and False Swipe
+  from a TM).
   Each card has a nature dropdown (the recommended natures first, then others that suit the build, the ones in your
   boxes marked). A card shows the scan's answer first and checks its recommended nature in the background (with
   `CHECK_WORK`, then `BIG_WORK`) once it's on screen: it switches to that nature when your boxes can make it, and
@@ -216,7 +216,8 @@ breeds: which parents to pair, what each one holds, which gender to pay for, and
 - An Everstone passes the holder's nature and takes its item slot. Both parents are used up.
 - The egg is the mother's species, or the non-Ditto parent's. The ability comes from that parent by chance
   (80%, or about 60% for a hidden ability). A hidden ability also passes from a father of the egg's own
-  line, since PokeMMO checks species for it; any other ability only passes from a male or genderless parent with Ditto. Egg moves
+  line, since PokeMMO checks species for it, and from either of two genderless parents of one line (alpha Magneton
+  with Magnemite, seen in game); any other ability only passes from a male or genderless parent with Ditto. Egg moves
   pass from either parent, as long as the egg's species can learn them.
 - Incense babies (Azurill, Wynaut, Munchlax, Mime Jr., Bonsly, Budew, Chingling, Happiny, Mantyke) only
   hatch when a parent holds their incense, which takes that parent's item slot. Otherwise the egg is the
@@ -289,9 +290,9 @@ Every push to `main` builds the site and publishes it to GitHub Pages
 | `data/events.json` | Seasonal event raid builds (Christmas), one per line: the event's text, its raid bosses and the builds for them. See [Event builds](#event-builds). |
 | `test/events.test.js` | Checks the event builds against the species data (`node test/events.test.js`). |
 | `test/builds.test.js`, `test/builds-bench.js` | Checks for the Build center, and a timing run on a made-up box (`node test/builds-bench.js 300`). |
-| `data/species.json` | Every species' types (Gen 5, so no Fairy), egg groups, gender ratio, abilities, egg moves and Gen 5 base stats. Egg moves are PokeMMO's own (see the next row); Shedinja is marked as unable to breed, as in PokeMMO. |
+| `data/species.json` | Every species' types (Gen 5, so no Fairy), egg groups, gender ratio, abilities, egg moves and base stats. PokeMMO uses today's abilities and base stats (Gen 6 and 7 changes included), with its own names for two abilities (Reactive Gas for Neutralizing Gas, Snow Plow for Slush Rush); all of it was checked against the PokeMMO Wiki's species pages on 2026-11-30. Egg moves are PokeMMO's own (see the next row); Shedinja is marked as unable to breed and Nidorina/Nidoqueen as able to, as in PokeMMO; Snover and Abomasnow have PokeMMO's extra ability Hail Warning. |
 | `data/egg-moves-pokemmo.json` | PokeMMO's egg moves per line, copied from MMOBreeder's egg move page (taken from the game client) on 2026-11-24. PokeMMO teaches many main-game egg moves with tutors, so these lists are about a third as long. `src/extract-species.js` uses it. |
-| `data/tms.json` | Which species can learn each TM the page offers. |
+| `data/tms.json` | Which species can learn each TM the page offers, matched to the PokeMMO Wiki's TM lists (2026-11-30). |
 | `data/learners.json` | Which species learn each egg move by level-up, TM or tutor, for the egg move finder. |
 | `data/box-icons.png` | Box icons for all 649 species, 25 per row in dex order. |
 | `data/logo.png` | The Smearguru logo, painted onto Smeargle's box icon by `src/build-logo.py`. |

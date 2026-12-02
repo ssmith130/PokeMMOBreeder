@@ -121,10 +121,12 @@ test('a card checks a nature on its own, quickly or deeper', () => {
   assert.ok(Builds.scanLine(dex, 'Pawniard', box, prices, { deep: true }).every((s) => s.deep));
 });
 
-test('without a Pokémon of the line nothing is suggested; Ditto and Nidorina are not lines, a baby counts for its line', () => {
-  const box = [mon('Machop', 'F', [31, 31, 31, 31, 31, 31]), mon('Ditto', 'N', [31, 31, 31, 31, 31, 31]), mon('Nidorina', 'F', [31, 31, 31, 31, 31, 31]),
+test('without a Pokémon of the line nothing is suggested; Ditto and Mewtwo are not lines, a baby counts for its line', () => {
+  const box = [mon('Machop', 'F', [31, 31, 31, 31, 31, 31]), mon('Ditto', 'N', [31, 31, 31, 31, 31, 31]), mon('Mewtwo', 'N', [31, 31, 31, 31, 31, 31]),
     mon('Pichu', 'M', [31, 31, 31, 31, 31, 31])];
   assert.deepStrictEqual(Builds.linesIn(dex, box), ['Machop', 'Pichu']);
+  // Nidorina breeds in PokeMMO (unlike the main games), so she counts for the Nidoran line
+  assert.deepStrictEqual(Builds.linesIn(dex, [mon('Nidorina', 'F', [31, 31, 31, 31, 31, 31])]), ['Nidoran-F']);
   assert.deepStrictEqual(Builds.scanLine(dex, 'Pawniard', box, prices, {}), []);
 });
 

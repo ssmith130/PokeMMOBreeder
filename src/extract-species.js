@@ -7,6 +7,14 @@ const out=[];
 const NOT_IN_GAME=new Set(['Manaphy','Phione']),NO_HIDDEN=new Set(['Torchic','Combusken','Blaziken']);
 // Shedinja can't breed in PokeMMO (PokeMMO Wiki: Shedinja, egg groups "Cannot breed").
 const NO_BREED=new Set(['Shedinja']);
+// Nidorina and Nidoqueen can breed in PokeMMO (Undiscovered in the main games): Sean bred a Nidorina with Ditto in
+// game on 2026-11-30, and the eggs hatch as Nidoran♀ or Nidoran♂ by the picked gender. PokeMMO Wiki: Monster, Field.
+const BREEDS={Nidorina:['Monster','Field'],Nidoqueen:['Monster','Field']};
+// Snover and Abomasnow have a second ability in PokeMMO, Hail Warning (PokeMMO Wiki; seen in game 2026-11-30).
+const EXTRA_ABILITY={Snover:'Hail Warning',Abomasnow:'Hail Warning'};
+// PokeMMO's names for two newer abilities (PokeMMO Wiki species pages and the game client's strings): Koffing and
+// Weezing have Reactive Gas (Neutralizing Gas), Cubchoo and Beartic Snow Plow (Slush Rush).
+const RENAME={'Neutralizing Gas':'Reactive Gas','Slush Rush':'Snow Plow'},rn=a=>RENAME[a]||a;
 // Egg moves: PokeMMO's own lists, which are much shorter than the main games' because PokeMMO moved many egg
 // moves to tutors. egg-moves-pokemmo.json (next to this script's output, or in data/) holds them per line, keyed
 // by a member's name; copied from mmobreeder.com/egg-moves (lists from the game client) on 2026-11-24.
@@ -20,8 +28,8 @@ for(const [id,d] of Object.entries(dex)){
   let base=d; while(base.prevo){base=dex[base.prevo.toLowerCase().replace(/[^a-z0-9]/g,'')];}
   const lsd=(ls[base===d?id:base.name.toLowerCase().replace(/[^a-z0-9]/g,'')]||{}).learnset||{};
   const egg=pm?(pmBase[base.name]||[]):Object.entries(lsd).filter(([m,src])=>src.some(s=>/^[3-5]E/.test(s))).map(([m])=>mv[m]?mv[m].name:m).sort();
-  const ab=[d.abilities[0],d.abilities[1]].filter(Boolean);
-  const o={n:d.name,i:d.num,t:(g5[id]&&g5[id].types)||d.types,g,e:NO_BREED.has(d.name)?['Undiscovered']:d.eggGroups,a:ab,h:NO_HIDDEN.has(d.name)?'':d.abilities.H||''};
+  const ab=[d.abilities[0],d.abilities[1]||EXTRA_ABILITY[d.name]].filter(Boolean).map(rn);
+  const o={n:d.name,i:d.num,t:(g5[id]&&g5[id].types)||d.types,g,e:NO_BREED.has(d.name)?['Undiscovered']:BREEDS[d.name]||d.eggGroups,a:ab,h:NO_HIDDEN.has(d.name)?'':rn(d.abilities.H||'')};
   if(base!==d)o.b=base.name; if(base===d&&egg.length)o.m=egg;
   out.push(o);
 }

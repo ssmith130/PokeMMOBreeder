@@ -167,6 +167,21 @@ test('a genderless goal with an ability still uses Ditto', () => {
   assert.strictEqual(r.node.pairing, 'ditto');
 });
 
+test('a hidden ability passes between two genderless parents of one line (alpha Magneton x Magnemite, seen in game)', () => {
+  for (const [a, b] of [['Magneton', 'Magnemite'], ['Magnemite', 'Magneton']]) {
+    const r = run({ species: 'Magnemite', ivs: [31, 31, null, null, null, null], ability: 'Analytic', abilityHidden: true },
+      [mon(a, 'N', [31, 0, 0, 0, 0, 0], { ability: 'Analytic' }), mon(b, 'N', [0, 31, 0, 0, 0, 0])]);
+    assert.strictEqual(r.node.pairing, 'gl');
+    assert.strictEqual(r.breeds, 1);
+  }
+});
+test('Nidorina breeds in PokeMMO, and her eggs hatch as either Nidoran', () => {
+  const r = run({ species: 'Nidoran-M', ivs: [31, 31, null, null, null, null] },
+    [mon('Nidorina', 'F', [31, 0, 0, 0, 0, 0]), mon('Rhyhorn', 'M', [0, 31, 0, 0, 0, 0])]);
+  assert.strictEqual(r.breeds, 1);
+  assert.deepStrictEqual(leafNames(r).sort(), ['Nidorina', 'Rhyhorn']);
+});
+
 // Egg moves pass from either parent.
 test('a mother that knows the egg move passes it on', () => {
   const r = run({ species: 'Ralts', ivs: all31, moves: ['Destiny Bond'] },
@@ -335,7 +350,8 @@ test('an incense baby goal puts the incense in the last breed', () => {
     [mon('Marill', 'F', [31, 0, 0, 0, 0, 0]), mon('Marill', 'M', [0, 0, 0, 0, 0, 0])]);
   assert.strictEqual(r.breeds, 1);
   assert.ok(r.node.inc, 'the last breed holds the Sea Incense');
-  assert.strictEqual(r.cost, prices.incense + prices.brace); // the mother braces HP, the father holds the incense
+  // the mother braces HP, the father holds the incense (Sea Incense is half the incense price)
+  assert.strictEqual(r.cost, prices.incense / 2 + prices.brace);
 });
 
 test('no Pokémon at all, or only a Ditto, gives no plan and no crash', () => {
