@@ -127,7 +127,7 @@
     if (!tLine) return { error: `Unknown species "${target.species}".` };
     if (tLine === 'Ditto') return { error: "Ditto can't be bred, so the planner can't make one. Look for one with the IVs you want on the GTL." };
     if (dex.lines.get(tLine).groups.size === 0)
-      return { error: `${target.species} can't breed (Undiscovered egg group), so it can't be bred for IVs.` };
+      return { error: `${target.species} can't breed (Cannot Breed egg group), so it can't be bred for IVs.` };
 
     const tIV = target.ivs; // per stat: required minimum, 0 for exactly 0, or null
     let needAll = 0, zeros = 0;

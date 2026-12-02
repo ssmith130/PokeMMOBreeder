@@ -1288,7 +1288,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
     <h2 id="h-rules">PokeMMO breeding rules this planner follows</h2>
     <ul>
       <li><b>Both parents are consumed.</b> The Daycare keeps both parents and any items they hold, so every parent in the tree is used up.</li>
-      <li><b>Compatibility.</b> Parents must be opposite genders and share an egg group. Ditto breeds with anything that can breed (not with another Ditto). Pokémon in the Undiscovered group can't breed, and in PokeMMO neither can Shedinja. Nidorina and Nidoqueen can, unlike in the main games. Babies like Pichu, Riolu and Happiny can once they evolve, so the plan uses them and says to evolve them first. Genderless Pokémon breed with Ditto or with another Pokémon of their own line, such as Beldum with Metang.</li>
+      <li><b>Compatibility.</b> Parents must be opposite genders and share an egg group. Ditto breeds with anything that can breed (not with another Ditto). Pokémon in the Cannot Breed egg group can't breed, and in PokeMMO neither can Shedinja. Nidorina and Nidoqueen can, unlike in the main games. Babies like Pichu, Riolu and Happiny can once they evolve, so the plan uses them and says to evolve them first. Genderless Pokémon breed with Ditto or with another Pokémon of their own line, such as Beldum with Metang.</li>
       <li><b>Species.</b> The egg is the mother's species at its first evolution stage. With Ditto, it is the other parent's species. Nidoran and Volbeat/Illumise are the exception: their eggs hatch as Nidoran♀ or Nidoran♂, Illumise or Volbeat, depending on the egg's gender, so a male egg from a Nidoran♀ is a Nidoran♂.</li>
       <li><b>Incense babies.</b> These babies only hatch when a parent holds the matching incense: <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-sea"/></svg>Sea Incense, Azurill</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-lax"/></svg>Lax Incense, Wynaut</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-full"/></svg>Full Incense, Munchlax</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-odd"/></svg>Odd Incense, Mime Jr.</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-rock"/></svg>Rock Incense, Bonsly</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-rose"/></svg>Rose Incense, Budew</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-pure"/></svg>Pure Incense, Chingling</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-luck"/></svg>Luck Incense, Happiny</span>; <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-in-wave"/></svg>Wave Incense, Mantyke</span>. Without it the egg is the next stage (Marill, Wobbuffet, Snorlax and so on). The incense uses that parent's item slot. When your goal is one of these babies, the plan puts the incense in the last breed. Each incense is sold at the Daycare: $4,800 for Sea and Lax Incense, $9,600 for the others.</li>
       <li><b>One item per parent.</b> A Power item (brace) guarantees that parent's IV in its stat: <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-0"/></svg>Power Weight HP</span>, <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-1"/></svg>Power Bracer Attack</span>, <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-2"/></svg>Power Belt Defense</span>, <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-3"/></svg>Power Lens Sp. Atk</span>, <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-4"/></svg>Power Band Sp. Def</span>, <span class="nobr"><svg class="item-ic" aria-hidden="true"><use href="#it-5"/></svg>Power Anklet Speed</span>. Two parents can lock two different stats.</li>
@@ -1300,7 +1300,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
       <li><b>Alphas.</b> An egg is only alpha when both parents are alpha (with Ditto, an alpha Ditto). Tick Alpha on your goal to breed one: the plan then uses only your alphas. With a normal goal an alpha can still be a parent, and its card shows the alpha mark.</li>
       <li><b>What the planner counts as guaranteed.</b> Only braced stats and stats both parents share. Any extra 31s from the random third inherited IV are luck and not counted.</li>
     </ul>
-    <p class="muted small">Sources: <a href="https://pokemmo.shoutwiki.com/wiki/Breeding" target="_blank" rel="noopener">PokeMMO Wiki: Breeding</a>, <a href="https://pokemmo.fandom.com/wiki/Breeding" target="_blank" rel="noopener">the older PokeMMO Fandom wiki</a> and <a href="https://www.pikammo.fr/Pokemmo/en/tools/breeding" target="_blank" rel="noopener">PikaMMO breeding guide</a>. Egg moves are PokeMMO's own lists, from the game client via <a href="https://mmobreeder.com/egg-moves" target="_blank" rel="noopener">MMOBreeder's egg move page</a> (PokeMMO teaches many main-game egg moves with tutors instead). Species, egg groups, gender ratios, abilities, base stats and who can learn each TM come from Pokémon Showdown's data, checked against the <a href="https://pokemmo.shoutwiki.com/" target="_blank" rel="noopener">PokeMMO Wiki</a> (November 2026) and given PokeMMO's own ability names; if you spot a mistake, <a href="https://github.com/ssmith130/PokeMMOBreeder/issues/new" target="_blank" rel="noopener">report it</a>. TM prices are mart prices from the PokeMMO Wiki; held item prices are guesses. Box icons, item icons and the Smeargle box icon behind the Smearguru logo are from or based on <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener">PokeAPI/sprites</a>. Unofficial fan tool, not affiliated with PokeMMO; Pokémon © Nintendo, Game Freak and The Pokémon Company.</p>
+    <p class="muted small">Sources: <a href="https://pokemmo.shoutwiki.com/wiki/Breeding" target="_blank" rel="noopener">PokeMMO Wiki: Breeding</a>, <a href="https://pokemmo.fandom.com/wiki/Breeding" target="_blank" rel="noopener">the older PokeMMO Fandom wiki</a> and <a href="https://www.pikammo.fr/Pokemmo/en/tools/breeding" target="_blank" rel="noopener">PikaMMO breeding guide</a>. Egg moves are PokeMMO's own lists, from the game client via <a href="https://mmobreeder.com/egg-moves" target="_blank" rel="noopener">MMOBreeder's egg move page</a> (PokeMMO teaches many main-game egg moves with tutors instead). Species, egg groups (shown with PokeMMO's own group names), gender ratios, abilities, base stats and who can learn each TM come from Pokémon Showdown's data, checked against the <a href="https://pokemmo.shoutwiki.com/" target="_blank" rel="noopener">PokeMMO Wiki</a> (November 2026) and given PokeMMO's own ability names; if you spot a mistake, <a href="https://github.com/ssmith130/PokeMMOBreeder/issues/new" target="_blank" rel="noopener">report it</a>. TM prices are mart prices from the PokeMMO Wiki; held item prices are guesses. Box icons, item icons and the Smeargle box icon behind the Smearguru logo are from or based on <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener">PokeAPI/sprites</a>. Unofficial fan tool, not affiliated with PokeMMO; Pokémon © Nintendo, Game Freak and The Pokémon Company.</p>
   </section>
   </div>
 
@@ -1667,6 +1667,10 @@ const countsOf = (a) => a.map((on, i) => (on ? i + 1 : 0)).filter(Boolean);
 const defaultPrices = () => Object.fromEntries([...PRICE_FIELDS.map(([k, , v]) => [k, v]), ...EXTRAS.map((x) => [x.key, x.price])]);
 const dex = Planner.buildDex(SPECIES);
 const sp = (name) => dex.byName.get(String(name || '').trim().toLowerCase());
+// Egg groups keep the main-series names inside the data (species.json, saved searches); these are the names
+// PokeMMO itself shows (client strings_en.xml ids 181001-181016), used everywhere a group is put on screen.
+const EGG_NAMES = { 'Water 1': 'Water A', 'Water 2': 'Water B', 'Water 3': 'Water C', Grass: 'Plant', 'Human-Like': 'Humanoid', Amorphous: 'Chaos', Undiscovered: 'Cannot Breed' };
+const eggName = (g) => EGG_NAMES[g] || g;
 const $ = (id) => document.getElementById(id);
 const money = (n) => '$' + Math.round(n).toLocaleString('en-US');
 // Box icon from the sprite sheet (25 per row, 40x30 each, ordered by dex number).
@@ -2461,7 +2465,7 @@ function evOf(t) {
 }
 function evCard(p, selected) {
   const t = sp(p.species).t, inUse = evOf(state.target) === p;
-  const chips = [chip(esc(p.role), 'muted'), chip(esc(p.nature), 'nat', natureHint(p.nature)), p.item ? chip(itemIc(p.item) + esc(p.item), 'item', p.item) : ''].join('');
+  const chips = [chip(esc(p.role), 'muted'), (p.nature ? chip(esc(p.nature), 'nat', natureHint(p.nature)) : chip('Any nature', 'muted')), p.item ? chip(itemIc(p.item) + esc(p.item), 'item', p.item) : ''].join('');
   return `<button type="button" class="bcard" role="listitem" data-ev-card="${esc(p.key)}" aria-pressed="${selected}" style="--tc:${typeColor(t[0])};--tc2:${typeColor(t[1] || t[0])}"`
     + ` title="${esc(`Used in: ${p.raids.map((k) => evRaid(k)?.name).filter(Boolean).join(', ')}`)}">`
     + `<span class="bc-spr">${sprite(p.species, 1)}</span><span class="bc-t"><b>${esc(p.species)}</b> <span>${esc(p.name)}</span></span>`
@@ -2475,7 +2479,7 @@ function evDetail(p) {
     STAT_LABEL.some((_, i) => compIvs(p)[i] === 0) ? 'A 0 IV is planned like a 31: a parent with it holds the Power item, or both parents have it. 0s are never bought, so they come from your own Pokémon.' : '',
     p.notes, EVENT.event.caveat].filter(Boolean);
   const facts = [
-    ['Nature', `${esc(p.nature)} <span class="muted">${esc(natureHint(p.nature))}</span>`],
+    ['Nature', p.nature ? `${esc(p.nature)} <span class="muted">${esc(natureHint(p.nature))}</span>` : 'Any'],
     ['Ability', p.ability ? `${ha ? HA_ICON : ABILITY_ICON}${esc(p.ability)}${ha ? ' <span class="muted">hidden</span>' : ''}` : 'Any'],
     ['Item', p.item ? `<span class="nobr">${itemIc(p.item)}${esc(p.item)}</span>` : ''],
     ['IVs', ivPills(compIvs(p))],
@@ -2618,8 +2622,8 @@ function renderFinder() {
   const carriers = rows[0] && rows[0][1].steps === 0 ? rows.filter(([, r]) => r.steps > 0).map(([n]) => n) : [];
   if (carriers.length) rows = rows.filter(([, r]) => r.steps === 0);
   const groups = [...T.groups];
-  let h = `<p>${esc(s.n)} is in the ${groups.map((g) => `<b>${esc(g)}</b>`).join(' and ')} egg group${groups.length > 1 ? 's' : ''}. Breed it with a male of one of these that knows ${esc(finder.move)}:</p>`;
-  if (!rows.length) h = `<p>Nothing in ${esc(s.n)}'s egg group${groups.length > 1 ? 's' : ''} (${groups.map(esc).join(', ')}) can pass on ${esc(finder.move)}, as far as the move data knows. You'd need a male ${esc(s.n)} that already knows it, for example from the GTL.</p>`;
+  let h = `<p>${esc(s.n)} is in the ${groups.map((g) => `<b>${esc(eggName(g))}</b>`).join(' and ')} egg group${groups.length > 1 ? 's' : ''}. Breed it with a male of one of these that knows ${esc(finder.move)}:</p>`;
+  if (!rows.length) h = `<p>Nothing in ${esc(s.n)}'s egg group${groups.length > 1 ? 's' : ''} (${groups.map((g) => esc(eggName(g))).join(', ')}) can pass on ${esc(finder.move)}, as far as the move data knows. You'd need a male ${esc(s.n)} that already knows it, for example from the GTL.</p>`;
   let last = -1;
   for (const [n, r] of rows) {
     if (r.steps !== last) {
@@ -3520,14 +3524,14 @@ function buyAltsHtml(leafR) {
   if (info.fixed) return `<span class="small muted alts-need">Has to be this species: its eggs lead to your goal or pass on something only it has.</span>`;
   // the same groups twice (two partners of one egg group) are shown once
   const sets = new Map();
-  for (const q of info.needs) { const k = q.groups.slice().sort().join(' or '); if (!sets.has(k)) sets.set(k, []); sets.get(k).push(q); }
+  for (const q of info.needs) { const k = q.groups.map(eggName).sort().join(' or '); if (!sets.has(k)) sets.set(k, []); sets.get(k).push(q); }
   const need = [...sets.keys()].map((k) => `<b>${esc(k)}</b>`).join(', and ');
   const why = info.needs.map((q) => `${esc(q.name)} in step ${q.step}`).join(', then ');
   const list = info.alts.map((a) => `<li>${sprite(a, 1)}${esc(a)}${dex.evolveInto(a) ? ' <span class="muted">(evolve first)</span>' : ''}</li>`).join('');
   return `<span class="small alts-need">Egg group: ${need || 'any'} <span class="muted">(to breed with ${why})</span></span>`
     + (info.alts.length ? `<details class="alts"><summary>${info.alts.length} other Pokémon work here</summary><p class="small muted">Same IVs${leafR.node.nat ? ' and nature' : ''}, any of these${info.egg ? `. The egg in step ${info.needs[0] ? info.needs[0].step : ''} then hatches as that Pokémon, and the gender pick can cost more or less` : ''}. The GTL price is the planner's price for this many 31s, not one for each species.</p><ul>${list}</ul></details>` : '');
 }
-function lineGroups(line) { const L = dex.lines.get(line); return L ? [...L.groups].join(' / ') : ''; }
+function lineGroups(line) { const L = dex.lines.get(line); return L ? [...L.groups].map(eggName).join(' / ') : ''; }
 function gSym(g) { return g === 'F' ? '<span class="g-F" title="Female">♀</span>' : g === 'M' ? '<span class="g-M" title="Male">♂</span>' : ''; }
 function ivChips(iv, lost = []) {
   const t = state.target.ivs;
@@ -4815,7 +4819,7 @@ let statsAll = false;
 let statsPin = null, statsHover = null;
 try { statsAll = localStorage.getItem(STATS_KEY) === 'all'; } catch (e) {}
 // The egg groups of a species' breeding line (a baby's are its line's), or its own for one with no line, like Ditto.
-const monGroups = (s) => lineGroups(dex.lineOf(s.n)) || s.e.join(' / ');
+const monGroups = (s) => lineGroups(dex.lineOf(s.n)) || s.e.map(eggName).join(' / ');
 const hasHA = (m) => { const s = sp(m.species); return !!(s && s.h && m.ability === s.h); };
 // PokeMMO's hidden ability mark from box spots (HiddenAbilitySmall in the game's sprite atlas; src/build-breeding-icons.py prints it)
 const HA_ICON = '<svg class="ha" viewBox="0 0 11 9" shape-rendering="crispEdges" aria-hidden="true"><path fill="#254950" d="M3 0h4v1h-4zM2 1h1v1h-1zM1 2h1v1h-1zM9 2h1v1h-1zM0 3h1v1h-1zM10 3h1v1h-1zM1 4h1v1h-1zM9 4h1v1h-1zM2 5h1v1h-1zM8 5h1v1h-1zM3 6h1v1h-1zM7 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM5 8h1v1h-1z"/><path fill="#f4f4f4" d="M7 0h2v1h-2zM7 1h2v1h-2zM3 5h1v1h-1z"/><path fill="#bcf7fb" d="M3 1h1v1h-1zM5 1h1v1h-1zM2 2h1v1h-1zM4 2h3v1h-3zM4 4h3v1h-3zM4 5h3v1h-3zM5 6h1v1h-1z"/><path fill="#6adcee" d="M4 1h1v1h-1zM3 2h1v1h-1zM8 2h1v1h-1zM2 4h1v1h-1zM8 4h1v1h-1zM7 5h1v1h-1z"/><path fill="#17c0e1" d="M6 1h1v1h-1zM7 2h1v1h-1zM1 3h1v1h-1zM9 3h1v1h-1zM3 4h1v1h-1zM7 4h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM5 7h1v1h-1z"/><path fill="#169bc9" d="M2 3h7v1h-7z"/></svg>';
@@ -7116,6 +7120,7 @@ function bsLabel(c) {
   if (k === 'z') return `0 ${STAT_NAME[+v]}`;
   if (k === 'x') return G_LABEL[v] || v;
   if (k === 't') return `"${v}"`;
+  if (k === 'g') return eggName(v);
   return v;
 }
 const bsGroups = (s) => { const L = dex.lines.get(dex.lineOf(s.n)); return L ? [...L.groups] : s.e; };
@@ -7146,7 +7151,7 @@ function bsWord(m, text) {
   const words = text.split(/\s+/).filter(Boolean);
   if (!words.length) return true;
   const s = sp(m.species);
-  const hay = [m.species, m.nick, m.nature, m.ability, m.costume, ...m.moves, ...(s ? [...bsGroups(s), ...s.t] : []),
+  const hay = [m.species, m.nick, m.nature, m.ability, m.costume, ...m.moves, ...(s ? [...bsGroups(s), ...bsGroups(s).map(eggName), ...s.t] : []),
     m.shiny ? 'shiny' : '', m.alpha ? 'alpha' : '', hasHA(m) ? 'hidden ability' : '', m.egg ? 'egg' : ''].filter(Boolean).join('|').toLowerCase();
   return words.every((w) => {
     if (w === 'female' || w === '♀') return m.gender === 'F';
@@ -7180,7 +7185,7 @@ function bsPool() {
   }
   const order = 'sgmanyx', items = [];
   const kinds = [...count.keys()].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]) || count.get(b) - count.get(a) || a.localeCompare(b));
-  for (const key of kinds) items.push({ value: key, label: key.slice(2), icon: key[0] === 's' ? sprite(key.slice(2), 1) : '', sub: `${BS_KIND[key[0]]} · ${count.get(key)}` });
+  for (const key of kinds) items.push({ value: key, label: key[0] === 'g' ? eggName(key.slice(2)) : key.slice(2), icon: key[0] === 's' ? sprite(key.slice(2), 1) : '', sub: `${BS_KIND[key[0]]} · ${count.get(key)}` });
   for (const g of ['F', 'M']) items.push({ value: 'x:' + g, label: G_LABEL[g], sub: 'Gender' });
   for (const f in BS_FLAG) items.push({ value: 'f:' + f, label: BS_FLAG[f], sub: 'Mark' });
   for (let n = 6; n >= 1; n--) items.push({ value: 'i:' + n, label: `${n}×31 or more`, sub: 'IVs' });
@@ -7877,7 +7882,7 @@ function bcGtlView(s) {
 function bcBuyText(list) {
   const groups = new Map();
   for (const b of list || []) {
-    const who = b.species === 'Ditto' ? 'Ditto' : b.any ? `${bcGroups(b.species).join(' or ')} Pokémon` : b.species;
+    const who = b.species === 'Ditto' ? 'Ditto' : b.any ? `${bcGroups(b.species).map(eggName).join(' or ')} Pokémon` : b.species;
     const t = `${b.count}×31 ${b.nat ? b.nat + ' ' : ''}${who}${b.gender === 'M' ? ' ♂' : b.gender === 'F' ? ' ♀' : ''}`;
     groups.set(t, (groups.get(t) || 0) + 1);
   }
@@ -7888,7 +7893,7 @@ function bcBuyText(list) {
 function bcBuyIvLines(list) {
   const groups = new Map();
   for (const b of list || []) {
-    const who = b.species === 'Ditto' ? 'Ditto' : b.any ? `${bcGroups(b.species).join(' or ')} Pokémon` : b.species;
+    const who = b.species === 'Ditto' ? 'Ditto' : b.any ? `${bcGroups(b.species).map(eggName).join(' or ')} Pokémon` : b.species;
     const st = (b.stats || []).map((i) => STAT_LABEL[i]);
     const extra = b.count - st.length;
     const ivs = !st.length ? 'any 31s' : `31 ${st.length > 1 ? st.slice(0, -1).join(', ') + ' and ' + st[st.length - 1] : st[0]}${extra > 0 ? ` (the other 31${extra > 1 ? 's' : ''} can be any stat)` : ''}`;
@@ -8006,7 +8011,7 @@ function bcCard(card) {
     ? `<div class="seg bc-roles" role="group" aria-label="Builds for ${esc(bcName(s0))}">${roles.map((r) => `<button type="button" data-bc-role="${esc(r.key)}" aria-pressed="${r === s0}">${esc(r.roleLabel)}</button>`).join('')}</div>` : '';
   const ha = s.abil && sp(bcBase(s)) && sp(bcBase(s)).h === s.abil;
   return `<article class="bc-card${s.costume ? ' bc-costume' : ''}" data-bc-card="${esc(s0.key)}">
-    <div class="bc-top">${sprite(bcBase(s), 2, s.costume)}<div class="bc-name">${esc(bcName(s))}${bcFor(s)}</div><div class="bc-sub">${roles.length > 1 ? '' : `${esc(s.roleLabel)}${s.ability ? ` with ${esc(s.ability)}` : ''} · `}${esc(bcGroups(s.line).join(' / '))}</div></div>
+    <div class="bc-top">${sprite(bcBase(s), 2, s.costume)}<div class="bc-name">${esc(bcName(s))}${bcFor(s)}</div><div class="bc-sub">${roles.length > 1 ? '' : `${esc(s.roleLabel)}${s.ability ? ` with ${esc(s.ability)}` : ''} · `}${esc(bcGroups(s.line).map(eggName).join(' / '))}</div></div>
     ${tabs}
     <div class="bc-goal">${esc(s.label)}${s.nature ? ` <span class="nat">${esc(s.nature)}</span>` : ''}${s.abil ? ` <span class="tag"${ha ? ' title="Hidden ability"' : ''}>${ha ? HA_ICON : ''}${esc(s.abil)}</span>` : ''}${s.move ? ` <span class="tag mv">${esc(s.move)}</span>` : ''}</div>
     ${roles.length > 1 && s.ability ? `<div class="bc-sub">Physical with ${esc(s.ability)}</div>` : ''}
@@ -8038,7 +8043,7 @@ function bcLineMembers(line) {
 }
 function bcMatches(s, q) {
   if (!q) return true;
-  const text = [bcBase(s), s.costume || '', s.costume ? 'costume' : '', ...s.forSpecies, ...bcLineMembers(bcBase(s)), ...bcGroups(s.line), s.label || '', s.goalText || '', bcNatOf(s), s.roleLabel, s.ability || '',
+  const text = [bcBase(s), s.costume || '', s.costume ? 'costume' : '', ...s.forSpecies, ...bcLineMembers(bcBase(s)), ...bcGroups(s.line), ...bcGroups(s.line).map(eggName), s.label || '', s.goalText || '', bcNatOf(s), s.roleLabel, s.ability || '',
     ...compForLine(bcBase(s)).map((p) => `${p.name} ${p.tier}`)].join(' ').toLowerCase().replace(/x/g, '×');
   return q.toLowerCase().replace(/x/g, '×').split(/\s+/).filter(Boolean).every((w) => text.includes(w));
 }
@@ -8127,7 +8132,7 @@ function bcRender() {
     for (const c of ok) for (const g of bcGroups(c.line)) { if (!groups.has(g)) groups.set(g, []); groups.get(g).push(c); }
     for (const [g, l] of groups) {
       const species = new Set(l.map((s) => s.line)).size;
-      h += `<section class="bc-group"><h3>${esc(g)} <span class="small muted">${species} species</span></h3><div class="bc-grid">${l.map(bcCard).join('')}</div></section>`;
+      h += `<section class="bc-group"><h3>${esc(eggName(g))} <span class="small muted">${species} species</span></h3><div class="bc-grid">${l.map(bcCard).join('')}</div></section>`;
     }
   } else if (ok.length) h += `<div class="bc-grid">${ok.map(bcCard).join('')}</div>`;
   if (not.length) {
