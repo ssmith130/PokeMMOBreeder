@@ -291,6 +291,40 @@
       return best;
     }
 
+    // opts.market ("Use cheaper plan"): GTL prices that follow the market instead of one price for everything.
+    // A bought Pokémon costs the grid price times the factor of its cheapest egg group (players search the GTL
+    // by egg group, so a Rhyhorn, Field and Monster, sells at Field prices, and a father who can be any line
+    // comes from the cheapest group he shares with the mother), times the average factor of its 31s (Speed
+    // costs the most), times a factor for the rare gender of a 3:1 or 7:1 line (a female starter).
+    // Factors: market.groups { 'Field': 0.8, ... }, market.stats [hp, atk, def, spa, spd, spe], market.rare31,
+    // market.rare71; anything missing counts 1. Research: /price-research in the project (2026-12-03).
+    const market = opts.market && typeof opts.market === 'object' ? opts.market : null;
+    const factor = (f) => (typeof f === 'number' && isFinite(f) && f > 0 ? f : 1);
+    const groupF = (g) => factor(market && market.groups && market.groups[g]);
+    const cheapGroupMemo = new Map();
+    function cheapestGroup(line) {
+      if (cheapGroupMemo.has(line)) return cheapGroupMemo.get(line);
+      let best = null;
+      const L = lineInfo(line);
+      if (L) for (const g of L.groups) if (best === null || groupF(g) < groupF(best)) best = g;
+      cheapGroupMemo.set(line, best);
+      return best;
+    }
+    // { cost, group }: what this Pokémon costs with the market factors (group: the egg group it's priced by)
+    function marketCost(base, line, gender, kind, stats, count, ditto) {
+      if (!market) return { cost: base, group: null };
+      const sf = market.stats ? (stats.reduce((t, s) => t + factor(market.stats[s]), 0) + Math.max(0, count - stats.length)) / Math.max(1, count, stats.length) : 1;
+      if (ditto) return { cost: Math.round(base * sf), group: null };
+      const group = cheapestGroup(line);
+      let gf = 1;
+      const r = lineInfo(line) && lineInfo(line).ratio;
+      if (kind === 'L' && typeof r === 'number' && (gender === 'M' || gender === 'F')) {
+        const share = gender === 'M' ? r : 1 - r;
+        gf = share < 0.25 ? factor(market.rare71) : share < 0.5 ? factor(market.rare31) : 1;
+      }
+      return { cost: Math.round(base * groupF(group) * sf * gf), group };
+    }
+
     // kind 'L' = must be this line (it passes on the species); 'C' = any line it can breed with.
     // The GTL prices are for 31s, so a parent that has to have a 0 IV is never bought: it comes from your Pokémon.
     function buyLeaf(line, gender, need, nat, ditto, kind) {
@@ -300,10 +334,35 @@
       const stats = bitsOf(need);
       const iv = [0, 0, 0, 0, 0, 0];
       for (const s of stats) iv[s] = tIV[s];
+      const m = marketCost(o.cost, line, gender, kind, stats, o.k, ditto);
       // count: how many 31s the one to buy has (a 2x31 can fill a spot that needs one); nat: it has your
-      // nature, which a plain spot can also use when only natured ones are ticked.
-      return { breeds: 0, cost: o.cost, value: 0, used: 0n, chance: 1, iv, bought: 1,
-        node: { t: 'buy', line, gender, stat: stats[0], stats, count: o.k, nat: nat || o.nat, ditto, kind } };
+      // nature, which a plain spot can also use when only natured ones are ticked. group: with opts.market, the
+      // egg group its price is for.
+      return { breeds: 0, cost: m.cost, value: 0, used: 0n, chance: 1, iv, bought: 1,
+        node: { t: 'buy', line, gender, stat: stats[0], stats, count: o.k, nat: nat || o.nat, ditto, kind, ...(m.group ? { group: m.group } : {}) } };
+    }
+
+    // opts.bridges (with opts.market and buying): a father who can be any line may also be bred from a "bridge"
+    // line that shares the mother's egg group and is also in a cheaper one, like a male Rhyhorn (Field and
+    // Monster) for a Larvitar (Monster): the 31s go into him from cheap Field Pokémon. Up to two bridge lines per
+    // line, the cheapest first, the usual ones players use before others, 1:1 lines only (a cheap gender pick).
+    const BRIDGE_PREF = ['Rhyhorn', 'Whismur', 'Mareep', 'Slowpoke', 'Magikarp', 'Ekans', 'Horsea', 'Swablu', 'Skitty', 'Snubbull',
+      'Hoppip', 'Marill', 'Spinda', 'Buneary', 'Dwebble', 'Shellos', 'Corphish', 'Skorupi'];
+    const bridgeOn = !!(market && opts.bridges);
+    const bridgeMemo = new Map();
+    function bridgesFor(line) {
+      if (bridgeMemo.has(line)) return bridgeMemo.get(line);
+      const own = groupF(cheapestGroup(line));
+      const list = [];
+      for (const [name, L] of dex.lines) {
+        if (name === line || L.ratio !== 0.5 || L.male || !L.groups.size || !compat(line, name)) continue;
+        const f = groupF(cheapestGroup(name));
+        if (f < own) list.push([f, BRIDGE_PREF.includes(name) ? BRIDGE_PREF.indexOf(name) : 99, name]);
+      }
+      list.sort((a, b) => a[0] - b[0] || a[1] - b[1] || (a[2] < b[2] ? -1 : 1));
+      const out = list.slice(0, 2).map((x) => x[2]);
+      bridgeMemo.set(line, out);
+      return out;
     }
 
     function solveDitto(need, nat, avail) {
@@ -387,7 +446,9 @@
       else {
         for (const p of kinds) if (!p.isDitto && has(avail, p) && compat(req.line, p.line)) lines.add(p.line);
         if ((maxPlain || maxNat) && compat(req.line, req.line)) lines.add(req.line);
+        if (bridgeOn && (maxPlain || maxNat) && req.gender !== 'F') for (const b of bridgesFor(req.line)) lines.add(b);
       }
+      const bridges = bridgeOn && req.kind === 'C' ? bridgesFor(req.line) : [];
       const R = bitsOf(req.need);
       const mySize = size(req);
       const beats = (lb) => !best || (costFirst ? total(lb) <= total(best) : lb.breeds <= best.breeds);
@@ -486,7 +547,9 @@
                   slotA: { need: needA, kind: 'L', gender: reqA.gender, extra: holder === 'A' || reqA.abil || reqA.mv || reqA.cos || reqA.ot },
                   slotB: reqB ? { need: needB, kind: reqB.kind, gender: reqB.gender, extra: holder === 'B' || reqB.abil || reqB.mv || reqB.cos || reqB.ot }
                     : { need: needB, kind: 'L', gender: 'N', ditto: true, extra: holder === 'B' },
-                  inc: inc || null, incense: inc ? req.incense : null, baby: inc ? tSpecies.n : null },
+                  inc: inc || null, incense: inc ? req.incense : null, baby: inc ? tSpecies.n : null,
+                  // a bridge (opts.bridges): this line is here for its cheaper egg group, not because you own one
+                  ...(bridges.includes(m) ? { bridge: cheapestGroup(m) } : {}) },
               };
               best = pick(best, res);
               // nothing can beat the unlimited pass, so stop once the plan matches it

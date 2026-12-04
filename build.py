@@ -73,6 +73,7 @@ shiny_sheet = 'data:image/webp;base64,' + base64.b64encode(read('data/shiny-icon
 page = (page.replace('/*PLANNER*/', read('src/planner.js'))
             .replace('/*BUILDS*/', read('src/builds.js'))
             .replace('/*CATCH*/', read('src/catch.js'))  # catch odds and the ball rules (Catch rate tab)
+            .replace('/*SHOP*/', read('src/shop.js'))  # GTL shopping list under the box (My box)
             .replace("/*CATCH_DATA*/{ rate: [], weight: [], alphaRate: { default: 10 }, alphas: { swarm: [], event: [], limited: [] } }", read('data/catch.json'))  # PokeMMO catch rates (wiki), weights, alpha lists
             .replace('/*SPECIES*/[]', read('data/species.json'))
             .replace('/*TMS*/{}', read('data/tms.json'))
@@ -81,6 +82,7 @@ page = (page.replace('/*PLANNER*/', read('src/planner.js'))
             .replace("/*EVENTS*/{ event: { on: false }, raids: [], sets: [] }", read('data/events.json'))  # seasonal event builds
             .replace('/*MOVE_TYPES*/{}', read('data/move-types.json'))  # move -> type, for the move tags
             .replace('/*ITEM_ICON_NAMES*/[]', read('data/item-icons.json'))  # cell order of the item icon sheet
+            .replace('/*SPRITE_CENTERS*/{ sheet: [], unknown: [], costume: [] }', read('data/sprite-centers.json').strip())  # icon centring (src/build-sprite-centers.py)
             .replace('/*SHEET*/', sheet)
             .replace('/*SHINY_ICONS*/', shiny_sheet)  # shiny box icons (src/build-shiny-sprites.py)
             .replace('<!--ITEM-ICONS-->', items.symbols())

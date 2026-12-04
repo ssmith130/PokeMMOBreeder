@@ -147,6 +147,13 @@ details.prices-wrap > .extras { margin-top: 22px; }
 .buy-opts { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 18px; }
 .buy-grid { display: grid; grid-template-columns: auto repeat(3, minmax(0, 1fr)); gap: 6px 10px; align-items: center; }
 .buy-grid.off { opacity: .55; }
+.market > summary { cursor: pointer; font-size: 13.5px; font-weight: 600; }
+.market[open] > summary { margin-bottom: 6px; }
+.market-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 10px; margin-top: 8px; }
+.market-grid label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.market-grid input { width: 72px; }
+.bridge-note { font-size: 12.5px; color: var(--muted); margin: 0; border-left: 3px solid var(--accent-soft, var(--line)); padding-left: 8px; }
+.bridge-note b { color: var(--ink); font-weight: 600; }
 #buy-off { margin: 6px 0 0; }
 .alts-need { display: block; margin-top: 4px; }
 details.alts { margin-top: 4px; font-size: 12.5px; }
@@ -243,6 +250,8 @@ span.pull-cell .spr { opacity: 0.3; filter: grayscale(1); }
 .hold b { color: var(--ink); font-weight: 500; }
 .ivs { display: flex; flex-wrap: wrap; gap: 4px; }
 .iv { font-family: var(--f-mono); font-size: 11.5px; border-radius: 4px; padding: 0 5px; background: color-mix(in srgb, var(--c) 20%, transparent); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); }
+/* plan cards: a filled chip is a sure 31 (or a sure 0 for a 0 goal); a dotted one is under 31, "26+" when the egg can roll higher */
+.iv.iv-floor { background: transparent; border: 1px dotted color-mix(in srgb, var(--c) 85%, transparent); }
 .tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .tag { font-size: 11.5px; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--muted); }
 .outcome { font-size: 13px; color: var(--muted); }
@@ -503,6 +512,9 @@ body.popped { overflow: hidden; }
 .spr.unk { background-image: var(--unknown-icon); background-size: 100% 100%; background-position: 0 0; }
 /* costumed icons: their own small sheet (data/costume-icons.png), one 40x30 cell each in COSTUME_ICONS order */
 .spr.cos { background-image: var(--costume-icons); background-size: calc(480px * var(--s)) calc(30px * var(--s)); }
+/* centred icons (sprite(..., centre)): moved by --cx/--cy half sprite pixels, rounded to whole screen-ish pixels so edges stay sharp */
+.spr.ctr { translate: calc(var(--cx) * var(--s) * 0.5px) calc(var(--cy) * var(--s) * 0.5px); }
+@supports (top: round(1.5px, 1px)) { .spr.ctr { translate: round(calc(var(--cx) * var(--s) * 0.5px), 1px) round(calc(var(--cy) * var(--s) * 0.5px), 1px); } }
 /* Hover hop: like the game's PC box, the Pokémon you point at flips between two frames, down and 2 sprite pixels up
    (rounded to whole screen pixels), with nothing in between, for as long as it is hovered.
    Only for a real mouse (no stuck bob after a tap) and never with reduced motion; box spots also bob on keyboard focus. */
@@ -682,6 +694,9 @@ header.top p.alpha-note { color: var(--ink); font-size: 13.5px; }
 .sg-load .sg-deep { display: none; }
 .sg-load.deep .sg-deep { display: inline; }
 .sg-load.deep .sg-plain { display: none; }
+/* the deeper check sits at the top of the plan card (Sean, 2026-12-03), and stays in view while the page scrolls */
+.sg-load.deep { align-content: start; }
+.sg-load.deep > .sg-box { position: sticky; top: 16px; padding-top: 8px; }
 .sg-box .sg-time { font-family: var(--f-mono, monospace); font-variant-numeric: tabular-nums; }
 @keyframes sg-spin-back { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
 @keyframes sg-peek { 0% { transform: rotate(-7deg) translateX(-3px); } 25% { transform: translateY(-5px); } 50% { transform: scaleX(-1) rotate(-7deg) translateX(-3px); } 75% { transform: scaleX(-1) translateY(-5px); } }
@@ -924,6 +939,8 @@ button.bs-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .bs-labels { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: -3px; }
 .bs-labels span { text-align: center; font-family: var(--f-mono); font-size: 11px; color: var(--muted); }
 .bs-note { font-size: 12px; color: var(--muted); }
+.price-est { font-size: 12px; color: var(--muted); border-left: 3px solid var(--line-strong); padding: 2px 0 2px 8px; margin: 4px 0; }
+.price-est b { color: var(--ink); font-weight: 600; }
 /* rough Pokéyen worth under the IV stats: a total, the most valuable Pokémon, and the values it uses (editable) */
 .bw { display: grid; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--line); }
 .bw .tag { font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 5px; margin-left: 6px; vertical-align: 0.2em; }
@@ -931,6 +948,36 @@ button.bs-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .bw-top b { color: var(--ink); font-weight: 500; }
 .bw-set { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 10px; }
 .bw-set input { width: 100%; }
+/* GTL shopping list under the box: what to buy to fill the egg group, gender and 31 gaps (src/shop.js) */
+.gs { display: grid; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.gs-sum { font-size: 14px; }
+.gs-sum b { font-family: var(--f-display); font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.gs-item { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 4px 10px; align-items: start; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface); }
+.gs-item .gs-pic { display: grid; place-items: center; min-height: 40px; }
+.gs-main { display: grid; gap: 4px; min-width: 0; }
+.gs-item .gs-pic .spr { --s: 1.2 !important; }
+.gs-item.alpha .gs-pic .spr { filter: drop-shadow(1px 0 0 #d4202a) drop-shadow(-1px 0 0 #d4202a) drop-shadow(0 1px 0 #d4202a) drop-shadow(0 -1px 0 #d4202a); }
+.gs-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-weight: 600; }
+.gs-name .alpha-mark { width: 16px; height: 15px; vertical-align: -2px; margin-right: 3px; }
+.gs-name .gs-cost { margin-left: auto; font-family: var(--f-display); font-variant-numeric: tabular-nums; }
+.gs-name .gs-grp { font-weight: 400; font-size: 12.5px; color: var(--muted); }
+.gs-get { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 12.5px; }
+.gs-st { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--c, var(--line-strong)); background: color-mix(in srgb, var(--c, var(--line-strong)) 16%, var(--surface)); border-radius: 999px; padding: 0 8px; font-size: 12px; white-space: nowrap; }
+.gs-st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--line-strong)); }
+.gs-why { font-size: 12.5px; color: var(--muted); }
+.gs-why b { color: var(--ink); font-weight: 500; }
+.gs-tbl-wrap { overflow-x: auto; }
+.gs-tbl { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.gs-tbl th, .gs-tbl td { padding: 3px 5px; text-align: center; border-bottom: 1px solid var(--line); }
+.gs-tbl th { font-family: var(--f-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.04em; color: var(--muted); }
+.gs-tbl th:first-child, .gs-tbl td:first-child { text-align: left; white-space: nowrap; }
+.gs-tbl .gs-lines-col { text-align: left; }
+.gs-tbl td.gap { color: var(--warn); font-weight: 600; }
+.gs-tbl td.add { color: var(--accent); font-weight: 600; }
+.gs-tbl td.add::after { content: "+"; }
+.gs-tbl .gs-lines { color: var(--muted); }
+@media (max-width: 600px) { .gs-tbl .gs-lines-col { display: none; } }
 /* Asking before something that deletes Pokémon */
 .ask { width: min(420px, calc(100vw - 32px)); border: 1px solid var(--line-strong); border-radius: 10px; padding: 18px; background: var(--surface); color: var(--ink);
   box-shadow: 0 16px 40px rgb(0 0 0 / 0.3); }
@@ -945,6 +992,49 @@ button.bs-cell:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .move .row { justify-content: flex-start; flex-wrap: wrap; }
 .move .move-head .btn { flex: none; }
 .ask p.move-msg { color: var(--ink); }
+/* The finished screen: hatching the last breed pops the new Pokémon out of its egg, with confetti in the stat colours */
+.party { width: min(400px, calc(100vw - 32px)); max-height: calc(100dvh - 24px); overflow: auto; border: 1px solid var(--line-strong); border-radius: 14px; padding: 20px 18px 16px;
+  background: radial-gradient(120% 70% at 50% 0%, var(--accent-soft), var(--surface) 70%); color: var(--ink); box-shadow: 0 20px 50px rgb(0 0 0 / 0.35); text-align: center; }
+.party::backdrop { background: rgb(0 0 0 / 0.5); }
+.party[open] { display: grid; gap: 10px; justify-items: center; animation: party-in .35s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes party-in { from { transform: scale(.85); opacity: 0; } }
+.party-stage { position: relative; width: 200px; height: 150px; display: grid; place-items: center; }
+.party-stage::before { content: ""; position: absolute; inset: 8px 22px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--spd) 38%, transparent), transparent);
+  animation: party-glow 2.4s ease-in-out infinite; }
+@keyframes party-glow { 50% { transform: scale(1.12); opacity: .7; } }
+.party-stage .egg-icon { position: absolute; width: 64px; height: 77px; transform-origin: 50% 90%; animation: party-wobble .9s ease-in-out, party-pop .2s ease-in .9s forwards; }
+@keyframes party-wobble { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-9deg); } 80% { transform: rotate(6deg); } }
+@keyframes party-pop { to { transform: scale(1.5); opacity: 0; } }
+.party-mon { position: relative; opacity: 0; transform: scale(0); animation: party-out .5s cubic-bezier(.3, 1.8, .5, 1) 1s forwards; }
+@keyframes party-out { to { opacity: 1; transform: none; } }
+.party-mon > .spr { animation: spr-bob 0.5s steps(1, end) 1.6s infinite; }
+.party-spark { position: absolute; width: 14px; height: 14px; color: var(--spd); opacity: 0; animation: party-twinkle 1.6s ease-in-out infinite; }
+.party-spark svg { display: block; width: 100%; height: 100%; }
+@keyframes party-twinkle { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+.party-kicker { font-family: var(--f-mono); font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.party h2 { font-size: 22px; line-height: 1.2; }
+.party-name { display: flex; align-items: center; justify-content: center; gap: 4px; font-weight: 500; }
+.party-ivs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; width: 100%; }
+.party-iv { display: grid; border-radius: 7px; padding: 4px 0 3px; border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); background: color-mix(in srgb, var(--c) 22%, transparent); }
+.party-iv span { font-family: var(--f-mono); font-size: 10.5px; color: var(--muted); }
+.party-iv b { font-family: var(--f-display); font-size: 17px; line-height: 1.2; }
+.party-iv.no { border-style: dashed; border-color: var(--line-strong); background: none; }
+.party-iv.no b { color: var(--muted); font-weight: 500; }
+.party-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+.party-tags .tag { font-size: 12.5px; color: var(--ink); background: var(--surface); }
+.party-facts { font-size: 13px; color: var(--muted); }
+.party .row { justify-content: center; flex-wrap: wrap; margin-top: 4px; }
+.party-confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.party-confetti i { position: absolute; top: -16px; left: var(--x); width: 8px; height: 12px; border-radius: 2px; background: var(--c);
+  animation: party-fall var(--t) cubic-bezier(.25, .5, .5, 1) var(--d) forwards; transform: translateY(-20px); }
+.party-confetti i:nth-child(3n) { width: 10px; height: 10px; border-radius: 50%; }
+@keyframes party-fall { to { transform: translate(var(--drift), 105vh) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) {
+  .party[open], .party-stage::before, .party-mon > .spr, .party-spark { animation: none; }
+  .party-stage .egg-icon, .party-confetti { display: none; }
+  .party-mon { animation: none; opacity: 1; transform: none; }
+  .party-spark { opacity: 1; }
+}
 /* The details shown when hovering a Pokémon in the box */
 .box-tip { position: fixed; z-index: 70; width: 260px; pointer-events: none; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px;
   box-shadow: 0 12px 30px rgb(0 0 0 / 0.22); padding: 10px 12px; display: grid; gap: 7px; font-size: 13px; }
@@ -1037,7 +1127,7 @@ textarea.imp-paste { min-height: 120px; word-break: normal; white-space: pre; }
 .cr-side { display: grid; gap: 20px; min-width: 0; align-content: start; }
 /* the Pokémon: sprite, name and level on top, the alpha tick and catch rate below (level and rate line up) */
 .cr-mon { display: grid; grid-template-columns: auto minmax(0, 1fr) 88px; grid-template-areas: "spr name level" "alpha alpha rate"; gap: 10px 12px; align-items: end; }
-.cr-spr { grid-area: spr; display: grid; place-items: center; width: 84px; height: 63px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunk); }
+.cr-spr { grid-area: spr; display: grid; place-items: center; width: 84px; height: 64px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunk); }
 .cr-spr.alpha { border-color: color-mix(in srgb, #d4202a 55%, var(--line)); }
 .cr-spr .spr { --s: 2 !important; }
 .cr-spr.alpha .spr { filter: drop-shadow(1px 0 0 #d4202a) drop-shadow(-1px 0 0 #d4202a) drop-shadow(0 1px 0 #d4202a) drop-shadow(0 -1px 0 #d4202a); }
@@ -1111,7 +1201,7 @@ textarea.imp-paste { min-height: 120px; word-break: normal; white-space: pre; }
 .cr-links a { color: var(--accent); }
 @media (max-width: 600px) {
   .cr-mon { grid-template-columns: auto minmax(0, 1fr) 72px; }
-  .cr-spr { width: 64px; height: 50px; } .cr-spr .spr { --s: 1.5 !important; }
+  .cr-spr { width: 64px; height: 49px; } .cr-spr .spr { --s: 1.5 !important; }
   .cr-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cr-hero { grid-template-columns: auto minmax(0, 1fr); } .cr-hero-pct { grid-column: 1 / -1; text-align: left; }
   .cr-table { grid-template-columns: minmax(0, 1fr) auto auto; } .cr-table .cr-hide { display: none; }
@@ -1119,6 +1209,65 @@ textarea.imp-paste { min-height: 120px; word-break: normal; white-space: pre; }
 }
 @media (max-width: 420px) { .cr-odds { grid-template-columns: minmax(0, 1fr); } .cr-seg { width: 100%; flex-wrap: nowrap; } .cr-seg button { flex: 1 1 auto; padding: 6px 4px; } }
 @media (max-width: 374px) { .cr-seg button { padding: 6px 1px; font-size: 12px; letter-spacing: -0.01em; } }
+/* ---------- help "?" buttons and the first-visit tour (Sean, 2026-12-03) ----------
+   A small round "?" sits by the parts of the page that need explaining; pressing it opens a short note (one at a
+   time) by the button. The tour walks a first-time visitor through the page with a spotlight; "Take the tour" by
+   the theme switch (and in the footer) starts it again. */
+.hlp { display: inline-grid; place-items: center; width: 18px; height: 18px; margin: 0 0 0 7px; padding: 0; border-radius: 50%; flex: none;
+  border: 1px solid var(--line-strong); background: var(--surface); color: var(--muted); cursor: pointer; position: relative;
+  font: 600 11.5px/1 var(--f-body); letter-spacing: 0; text-transform: none; vertical-align: 0.15em; }
+h2 > .hlp, h3 > .hlp { vertical-align: 0.2em; }
+.hlp::after { content: ""; position: absolute; inset: -9px; } /* a finger-sized target without a bigger circle */
+.hlp:hover, .hlp[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.hlp:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hlp-wrap { display: inline-flex; align-items: center; }
+.hlp-pop { position: fixed; z-index: 75; width: min(440px, calc(100vw - 24px)); background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong);
+  border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22); padding: 11px 14px 12px; font-size: 13.5px; line-height: 1.5; display: grid; gap: 6px; }
+.hlp-pop[hidden] { display: none; }
+.hlp-pop.big { width: min(900px, calc(100vw - 24px)); }
+.hlp-vid { border-radius: 7px; overflow: hidden; background: var(--sunk); border: 1px solid var(--line); aspect-ratio: 854 / 480; cursor: zoom-in; }
+.hlp-pop.big .hlp-vid { cursor: zoom-out; }
+.hlp-vid[hidden] { display: none; }
+.hlp-vid video { display: block; width: 100%; height: 100%; }
+.hlp-pop p { margin: 0; }
+#hlp-body { display: grid; gap: 7px; }
+.hlp-pop ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.hlp-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.hlp-top strong { font-family: var(--f-display); font-size: 15px; }
+.hlp-x { border: 0; background: none; color: var(--muted); font-size: 20px; line-height: 1; padding: 0 2px; margin: -3px -4px 0 0; cursor: pointer; }
+.hlp-x:hover { color: var(--ink); }
+.tour-btn { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 9px auto; padding: 4px 11px 4px 5px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--ink); font-size: 13px; cursor: pointer; }
+.tour-btn:hover { border-color: var(--accent); }
+.tour-q { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 11.5px; }
+.topbar .tour-btn + .seg { margin-left: 0; }
+.head-l { display: inline-flex; align-items: center; gap: 10px; }
+.tour-s { display: none; }
+@media (max-width: 960px) { .topbar .tour-l { display: none; } .topbar .tour-s { display: inline; } }
+@media (max-width: 600px) {
+  .head-l .tour-btn { margin: 0; padding: 4px 9px 4px 4px; font-size: 12.5px; }
+  .head-l .tour-l { display: none; } .head-l .tour-s { display: inline; }
+}
+@media (max-width: 359px) { .head-l .tour-btn { padding: 4px; } .head-l .tour-s { display: none; } }
+.tour { position: fixed; inset: 0; z-index: 90; }
+.tour[hidden] { display: none; }
+.tour-hole { position: fixed; border-radius: 12px; box-shadow: 0 0 0 200vmax rgba(6, 10, 16, 0.62); outline: 2px solid var(--accent); outline-offset: 0; pointer-events: none; }
+.tour-hole.none { outline: 0; }
+.tour-card { position: fixed; width: min(380px, calc(100vw - 24px)); background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 12px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.3); padding: 14px 16px; display: grid; gap: 8px; outline: none; }
+.tour-card h2 { font-size: 19px; margin: 0; }
+.tour-card p { margin: 0; font-size: 14px; line-height: 1.5; }
+#tour-p { display: grid; gap: 8px; }
+.tour-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.tour-top .linkbtn { font-size: 13px; color: var(--muted); }
+.tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+.tour-foot .row { flex-wrap: nowrap; }
+.tour-dots { display: flex; gap: 5px; }
+.tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); }
+.tour-dots i.on { background: var(--accent); width: 18px; border-radius: 4px; }
+.tour-card .hlp { pointer-events: none; margin: 0 2px; }
+.tour-tabs { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; line-height: 1.45; }
+@media (max-width: 600px) { .tour-card { left: 12px !important; right: 12px; width: auto; bottom: max(12px, env(safe-area-inset-bottom, 0px)); top: auto !important; } }
 </style>
 <script>
 // Apply a saved Light/Dark choice before the page draws, so it doesn't flash the other theme.
@@ -1133,7 +1282,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
       <h1><img class="logo" src="/*LOGO*/" alt="" width="56" height="46"><span class="h1-text"><span class="h1-name">Smearguru <span class="alpha-badge">Alpha</span></span><span class="h1-sub">PokeMMO breeding planner</span></span></h1>
       <p class="intro" id="intro">Find the fewest breeds to the Pokémon you want, with the braces and Everstones for each parent and what it (roughly) costs. Keep your PC boxes here too, and the Build center suggests what they can breed. Catch rate works out which ball to throw, alphas included.</p>
       <p class="alpha-note"><b>Alpha.</b> <span class="an-long">The planner is new and still being checked against the game, so double-check a plan before you spend money on it, and </span><span class="an-short">Double-check a plan before you spend on it, and </span><a href="https://github.com/ssmith130/PokeMMOBreeder/issues/new" target="_blank" rel="noopener">report a problem</a> if something looks wrong.</p>
-      <div class="head-row" id="head-row"><button class="linkbtn intro-btn" type="button" id="intro-btn" aria-expanded="true" aria-controls="intro">About this site</button></div>
+      <div class="head-row" id="head-row"><span class="head-l"><button class="linkbtn intro-btn" type="button" id="intro-btn" aria-expanded="true" aria-controls="intro">About this site</button></span></div>
     </div>
   </header>
 
@@ -1144,6 +1293,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
       <button class="view-tab" type="button" role="tab" id="vt-builds" aria-controls="view-builds" data-view="builds"><svg viewBox="0 0 18 18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 1.8v2M3.9 3.9l1.4 1.4M14.1 3.9l-1.4 1.4M1.8 9h2M14.2 9h2"/><path d="M6.4 13.2a4.2 4.2 0 1 1 5.2 0c-.5.4-.8 1-.8 1.6v.4H7.2v-.4c0-.6-.3-1.2-.8-1.6z"/><path d="M7.4 17h3.2"/></g></svg><span class="vt-long">Build center</span><span class="vt-short">Builds</span></button>
       <button class="view-tab" type="button" role="tab" id="vt-catch" aria-controls="view-catch" data-view="catch"><svg viewBox="0 0 18 18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="7.2"/><path d="M1.8 9h4.8M11.4 9h4.8"/><circle cx="9" cy="9" r="2.4"/></g></svg><span class="vt-long">Catch rate</span><span class="vt-short">Catch</span></button>
     </div>
+    <button class="tour-btn" type="button" id="tour-btn" data-tour aria-label="Take the tour" title="A one-minute tour of the site"><span class="tour-q" aria-hidden="true">?</span><span class="tour-l">Take the tour</span><span class="tour-s">Tour</span></button>
     <div class="seg" role="group" aria-label="Theme"><button type="button" data-theme-set="auto">Auto</button><button type="button" data-theme-set="light">Light</button><button type="button" data-theme-set="dark">Dark</button></div>
   </nav>
 
@@ -1151,7 +1301,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
   <div class="cols">
     <div style="display:grid;gap:20px;min-width:0">
       <section class="panel" aria-labelledby="h-builds">
-        <div class="panel-head"><h2 id="h-builds">Saved builds</h2><span class="eyebrow" id="builds-where">Saved in this browser</span></div>
+        <div class="panel-head"><h2 id="h-builds">Saved builds<button class="hlp" type="button" data-help="builds" aria-label="What is Saved builds?" aria-expanded="false">?</button></h2><span class="eyebrow" id="builds-where">Saved in this browser</span></div>
         <div class="save-row">
           <label class="f">Name this setup<input type="text" id="build-name" maxlength="40" autocomplete="off"></label>
           <button class="btn primary" type="button" id="build-save">Save</button>
@@ -1172,7 +1322,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
       </section>
 
       <details class="panel fold" id="presets-wrap" open>
-        <summary class="panel-head"><h2>Start from a build</h2><span class="eyebrow">Optional</span></summary>
+        <summary class="panel-head"><h2>Start from a build<button class="hlp" type="button" data-help="presets" aria-label="What is Start from a build?" aria-expanded="false">?</button></h2><span class="eyebrow">Optional</span></summary>
         <div class="bp-tabs" id="bp-tabs" role="tablist" aria-label="Kind of build">
           <button type="button" role="tab" id="bp-tab-common" data-bp-tab="common" aria-controls="bp-common" aria-selected="true">Common builds</button>
           <button type="button" role="tab" id="bp-tab-comp" data-bp-tab="comp" aria-controls="bp-comp" aria-selected="false" tabindex="-1">Competitive sets</button>
@@ -1202,7 +1352,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
       </details>
 
       <section class="panel" aria-labelledby="h-goal">
-        <div class="panel-head"><div class="who"><span id="t-sprite"></span><h2 id="h-goal">The Pokémon you want</h2></div><span class="eyebrow">Goal</span></div>
+        <div class="panel-head"><div class="who"><span id="t-sprite"></span><h2 id="h-goal">The Pokémon you want<button class="hlp" type="button" data-help="goal" aria-label="What is the goal?" aria-expanded="false">?</button></h2></div><span class="eyebrow">Goal</span></div>
         <div class="grid-target">
           <label class="f">Species<input type="text" id="t-species" data-combo="species" role="combobox" aria-autocomplete="both" aria-expanded="false" aria-controls="combo-list" autocomplete="off" spellcheck="false" placeholder="Type a Pokémon"></label>
           <label class="f">Nature<input type="text" id="t-nature" data-combo="nature" role="combobox" aria-autocomplete="both" aria-expanded="false" aria-controls="combo-list" autocomplete="off" spellcheck="false" placeholder="Any nature"></label>
@@ -1218,11 +1368,11 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
         <p class="small muted" id="t-costume-note" hidden></p>
         <p class="small muted" id="t-incense" hidden></p>
         <div style="display:grid;gap:6px">
-          <div class="ivs-head"><span class="eyebrow" id="t-ivs-label">IVs that must be 31</span><label class="check small" title="Count any IV from 25 up as good enough: parents with 25+ in a stat pass 25+ on without a brace, so plans get cheaper. Switches to exact IV numbers."><input type="checkbox" id="t-25"> 25+ is good enough</label></div>
+          <div class="ivs-head"><span class="hlp-wrap"><span class="eyebrow" id="t-ivs-label">IVs that must be 31</span><button class="hlp" type="button" data-help="ivs" aria-label="What is IVs that must be 31?" aria-expanded="false">?</button></span><label class="check small" title="Count any IV from 25 up as good enough: parents with 25+ in a stat pass 25+ on without a brace, so plans get cheaper. Switches to exact IV numbers."><input type="checkbox" id="t-25"> 25+ is good enough</label></div>
           <div class="stats" id="t-ivs"></div>
         </div>
         <div style="display:grid;gap:6px">
-          <div class="moves-head"><label class="check"><input type="checkbox" id="t-want-moves"> I want egg moves</label><button class="linkbtn small" type="button" id="finder-open" aria-haspopup="dialog" aria-controls="finder">Who can pass an egg move on?</button></div>
+          <div class="moves-head"><label class="check"><input type="checkbox" id="t-want-moves"> I want egg moves</label><span class="hlp-wrap"><button class="linkbtn small" type="button" id="finder-open" aria-haspopup="dialog" aria-controls="finder">Who can pass an egg move on?</button><button class="hlp" type="button" data-help="moves" aria-label="What is egg moves?" aria-expanded="false">?</button></span></div>
           <div class="stats" id="t-moves" hidden></div>
           <div class="tm-hint" id="t-tm" hidden></div>
         </div>
@@ -1230,13 +1380,13 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
 
       <section class="panel" aria-labelledby="h-mons">
         <div class="panel-head">
-          <h2 id="h-mons">Pokémon you have</h2>
+          <h2 id="h-mons">Pokémon you have<button class="hlp" type="button" data-help="mons" aria-label="What is Pokémon you have?" aria-expanded="false">?</button></h2>
           <div class="row">
             <label class="check"><input type="checkbox" id="exact"> Enter exact IV numbers</label>
           </div>
         </div>
         <div class="use-box" id="use-box">
-          <label class="check"><input type="checkbox" id="use-box-on"> <span id="use-box-label">Use the Pokémon in my box</span></label>
+          <span class="hlp-wrap"><label class="check"><input type="checkbox" id="use-box-on"> <span id="use-box-label">Use the Pokémon in my box</span></label><button class="hlp" type="button" data-help="usebox" aria-label="What is Use the Pokémon in my box?" aria-expanded="false">?</button></span>
           <label class="check sub" id="box-sync-wrap"><input type="checkbox" id="box-sync-on"> Take parents out of my box as I tick off breeds, and put the finished Pokémon in</label>
           <label class="check sub" id="box-only-wrap"><input type="checkbox" id="box-only-on"> Only use Pokémon from my box: never buy parents, and leave out the Pokémon below</label>
           <p class="small muted sub" id="use-box-note"></p>
@@ -1247,20 +1397,29 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
       </section>
 
       <details class="panel fold prices-wrap" id="prices-wrap" open>
-        <summary class="panel-head"><h2>Prices and options</h2><span class="est">Prices are estimates, edit them</span></summary>
+        <summary class="panel-head"><h2>Prices and options<button class="hlp" type="button" data-help="prices" aria-label="What is Prices and options?" aria-expanded="false">?</button></h2><span class="est">Prices are estimates, edit them</span></summary>
         <div class="prices" id="prices"></div>
         <div class="row">
-          <label class="f" style="min-width:200px">Plan for<select id="mode"><option value="breeds">Fewest breeds</option><option value="cost">Lowest cost</option></select></label>
+          <label class="f" style="min-width:200px"><span class="hlp-wrap">Plan for<button class="hlp" type="button" data-help="mode" aria-label="What is Plan for?" aria-expanded="false">?</button></span><select id="mode"><option value="breeds">Fewest breeds</option><option value="cost">Lowest cost</option></select></label>
           <label class="check" style="align-self:end" title="Your Pokémon count at half their rough GTL worth (about what selling one brings), so the plan spends your cheaper breeders first"><input type="checkbox" id="protect"> Protect my valuable Pokémon</label>
           <label class="check" style="align-self:end" title="Where a Ditto partner takes no more breeds, the plan uses one instead of a male: fewer gender picks, and your own males stay free"><input type="checkbox" id="ditto-pref"> Use mostly Dittos</label>
+          <label class="check" style="align-self:end" title="Plans for the lowest cost with GTL prices that follow the market: cheap and dear egg groups, dearer Speed and Attack 31s, and bridge Pokémon like Rhyhorn that carry 31s from a cheap group into a dear one"><input type="checkbox" id="cheaper"> Use cheaper plan</label>
         </div>
+        <p class="muted small" id="cheaper-note" hidden></p>
         <p class="muted small" id="protect-note" hidden>Each of your Pokémon counts at half its rough GTL worth (about what selling it brings; the numbers are under the box's worth estimate), and the plan with the lowest cost plus worth used up wins. Plans can take more breeds, but they spend your cheaper breeders first and save the valuable ones.</p>
         <p class="muted small" id="ditto-note" hidden>Wherever a Ditto partner takes no more breeds, the plan uses one instead of a male, even when that costs a bit more: a Ditto from your Pokémon, or one bought at the Ditto prices below when an "Any nature" buy is ticked. The other parent can then be either gender, so breeding it needs no gender pick, and your own males stay free. A Ditto can't pass on the species, an egg move, the ability or a costume, so breeds that need those still pair the real Pokémon. With "Lowest cost" it only picks between plans that cost the same.</p>
         <div class="buy-opts">
-          <h3>Buy parents on the GTL</h3>
+          <h3>Buy parents on the GTL<button class="hlp" type="button" data-help="buy" aria-label="What is buying parents on the GTL?" aria-expanded="false">?</button></h3>
           <p class="muted small">Tick what the plan may buy when your Pokémon fall short, and set what each costs. Ones with your nature count when your goal has a nature. A Ditto follows the "Any nature" ticks.</p>
+          <p class="small price-est"><b>Estimates, not live prices.</b> These come from players' posts in late 2026. Search the GTL before you buy and type in what you see there.</p>
           <div class="buy-grid" id="buy-grid"></div>
           <p class="small warn-text" id="buy-off" hidden></p>
+          <details class="market" id="market">
+            <summary>Prices by egg group, stat and gender <span class="muted small">(for Use cheaper plan)</span></summary>
+            <p class="muted small">With Use cheaper plan ticked, a Pokémon to buy costs its price above times its egg group's number (the cheapest of its groups), times the average of its 31s' numbers, times the rare-gender number when it has to be the rare gender. 1 is the price above, 0.8 is 20% less. These are estimates from players' posts, 2023 to 2026; change them to match what you see on the GTL.</p>
+            <div class="market-grid" id="market-groups"></div>
+            <div class="market-grid" id="market-stats"></div>
+          </details>
         </div>
         <div class="extras">
           <h3>TMs and held items</h3>
@@ -1271,14 +1430,15 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
       </details>
 
       <details class="panel fold" id="egg-calc">
-        <summary class="panel-head"><h2>Egg IV odds</h2><span class="eyebrow">Like the game's breeding window</span></summary>
+        <summary class="panel-head"><h2>Egg IV odds<button class="hlp" type="button" data-help="eggodds" aria-label="What is Egg IV odds?" aria-expanded="false">?</button></h2><span class="eyebrow">Like the game's breeding window</span></summary>
         <p class="muted small">Type two parents' IVs to see what the egg can get and how likely it is, the way PokeMMO decides it: three IVs are copied from the parents (a braced stat is always one of them) and the other stats get the parents' average, rounded down. So a stat without a brace lands on the lower parent's IV, the average or the higher one, never outside them. Press "Egg odds" under a breed in your plan to fill this in from it.</p>
         <div class="ec" id="ec"></div>
       </details>
     </div>
 
     <section class="panel results" aria-labelledby="h-plan" id="results-panel">
-      <div class="panel-head"><h2 id="h-plan">Breeding plan</h2><span class="plan-tools"><span class="eyebrow" id="plan-status"></span><button class="btn mini" type="button" id="plan-link" title="Copy a link that opens this goal, these Pokémon and prices in the planner, for Discord"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.8 9.2a2.8 2.8 0 0 0 4 0l2.3-2.3a2.8 2.8 0 0 0-4-4l-.9.9"/><path d="M9.2 6.8a2.8 2.8 0 0 0-4 0L2.9 9.1a2.8 2.8 0 0 0 4 4l.9-.9"/></svg>Copy link</button><button class="btn mini" type="button" id="plan-code" title="Copy a code for this setup, to paste under Import a build code on another device or site, or send to a friend"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>Copy code</button><button class="btn mini" type="button" id="plan-import" title="Paste a build code or link that you or a friend copied, and open it here"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5"/><path d="M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2"/></svg>Import code</button></span></div>
+      <div class="panel-head"><h2 id="h-plan">Breeding plan<button class="hlp" type="button" data-help="plan" aria-label="What is the breeding plan?" aria-expanded="false">?</button></h2><span class="plan-tools"><span class="eyebrow" id="plan-status"></span><button class="btn mini" type="button" id="plan-link" title="Copy a link to this plan for Discord: it shows the same plan, with the Pokémon it uses, even to someone who doesn't have them"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.8 9.2a2.8 2.8 0 0 0 4 0l2.3-2.3a2.8 2.8 0 0 0-4-4l-.9.9"/><path d="M9.2 6.8a2.8 2.8 0 0 0-4 0L2.9 9.1a2.8 2.8 0 0 0 4 4l.9-.9"/></svg>Copy link</button><button class="btn mini" type="button" id="plan-code" title="Copy a code for this setup, to paste under Import a build code on another device or site, or send to a friend"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>Copy code</button><button class="btn mini" type="button" id="plan-import" title="Paste a build code or link that you or a friend copied, and open it here"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5"/><path d="M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2"/></svg>Import code</button></span></div>
+      <div class="notice ok shared-bar" id="shared-bar" hidden></div>
       <div id="results"><div class="empty">Add your Pokémon to see a plan.</div></div>
       <div class="sg-load" id="plan-load" aria-hidden="true"><div class="sg-box"><div class="sg-ring"><svg viewBox="0 0 100 100"><defs><linearGradient id="sg-paint" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e5484d"/><stop offset=".25" stop-color="#f5a524"/><stop offset=".5" stop-color="#46a758"/><stop offset=".75" stop-color="#3e8ef7"/><stop offset="1" stop-color="#8e4ec6"/></linearGradient></defs><circle class="track" cx="50" cy="50" r="42"/><circle class="arc" cx="50" cy="50" r="42" pathLength="100"/><circle class="arc2" cx="50" cy="50" r="33" pathLength="100"/></svg><i class="sg"></i></div><strong><span class="sg-plain">Smearguru is painting your plan…</span><span class="sg-deep">Smearguru is digging deeper…</span></strong><span id="plan-load-sub">Planning</span></div></div>
     </section>
@@ -1307,7 +1467,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
   <div class="view-pane" id="view-box" role="tabpanel" aria-labelledby="vt-box" hidden>
     <div class="box-cols">
       <section class="panel" aria-labelledby="h-box">
-        <div class="panel-head"><h2 id="h-box">My box</h2><span class="eyebrow" id="box-where">Saved in this browser</span></div>
+        <div class="panel-head"><h2 id="h-box">My box<button class="hlp" type="button" data-help="box" aria-label="What is My box?" aria-expanded="false">?</button></h2><span class="eyebrow" id="box-where">Saved in this browser</span></div>
         <div class="pc">
           <div class="pc-head">
             <button class="pc-arrow" type="button" id="box-prev" aria-label="Previous box">‹</button>
@@ -1337,7 +1497,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
           </div>
         </div>
         <div class="box-stats" id="box-stats">
-          <div class="bs-head"><h3>IV stats</h3>
+          <div class="bs-head"><h3>IV stats<button class="hlp" type="button" data-help="ivstats" aria-label="What is IV stats?" aria-expanded="false">?</button></h3>
             <div class="seg" id="box-stats-for" role="group" aria-label="IV stats for"><button type="button" data-bs="box">This box</button><button type="button" data-bs="all">All boxes</button></div>
             <button class="btn mini" type="button" id="box-stats-copy" title="Copy these stats as text to paste in Discord or anywhere"><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>Copy stats</button></div>
           <div id="box-stats-body"></div>
@@ -1352,6 +1512,21 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
               </div>
             </details>
           </div>
+          <div class="gs" id="box-shop">
+            <div class="bs-head"><h3>GTL shopping list</h3>
+              <button class="btn mini" type="button" id="shop-copy" title="Copy this shopping list as text to paste in Discord or your notes" hidden><svg class="btn-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>Copy list</button>
+              <button class="btn primary mini" type="button" id="shop-scan" aria-expanded="false" aria-controls="shop-body">Find buys for my boxes</button></div>
+            <p class="bs-note" id="shop-intro">Looks at which egg groups, genders and 31s your boxes have, finds the gaps (a group with no male holding a 31 in some stat, a line with no mother, a genderless line with no Ditto) and lists cheap Pokémon to buy on the GTL to fill them, mostly alphas.</p>
+            <div id="shop-body" hidden></div>
+            <details class="codes" id="shop-how">
+              <summary>How this works</summary>
+              <div class="codes-body" style="display:grid;gap:8px">
+                <p class="bs-note">Any male of an egg group can father any line of that group, so each group you breed in needs a male with a 31 in every stat (one per stat is enough to start). An egg is the mother's line, so a line you only have as males needs a female or a Ditto, and genderless lines (Magnemite, Beldum...) breed only with Ditto or their own line. Cheap, well connected groups like Water A and Field are worth a male even before you breed in them. Each suggestion is the buy that fills the most gaps for its price, so a male of a species in two groups (Rhyhorn is Field and Monster) is picked when he fills both, and he sells at the cheaper group's price.</p>
+                <p class="bs-note">Alphas are suggested first: a caught alpha always has two 31s and its hidden ability, and since 2025 they sell for little more than a plain 2×31. On the GTL, pick one whose two 31s are the stats listed. Prices are estimates from players' posts in late 2026, not live GTL prices: the alpha price below (event alphas count 3 times it) and the planner's Ditto and 2×31 prices, times the egg group and stat factors under "Use cheaper plan" in Prices and options (Dragon and Monster cost more, Speed and Attack 31s cost more). It scans every box except ones ticked "Don't use for breeding", and leaves out eggs and shinies.</p>
+                <div class="bw-set"><label class="f">Alpha with two 31s ($)<input type="number" min="0" step="1000" id="shop-alpha"></label></div>
+              </div>
+            </details>
+          </div>
           <textarea class="code" id="box-stats-out" readonly hidden aria-label="IV stats as text"></textarea>
         </div>
         <p class="box-msg" id="box-msg" role="status" hidden></p>
@@ -1362,7 +1537,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
           <div id="box-edit" class="box-edit"></div>
         </section>
         <section class="panel" aria-labelledby="h-imp" id="imp">
-          <div class="panel-head"><h2 id="h-imp">Import from PokeMMO</h2><span class="eyebrow">New</span></div>
+          <div class="panel-head"><h2 id="h-imp">Import from PokeMMO<button class="hlp" type="button" data-help="import" aria-label="What is Import from PokeMMO?" aria-expanded="false">?</button></h2><span class="eyebrow">New</span></div>
           <input type="file" id="gx-file" accept=".zip,.json,application/zip,application/json" hidden>
           <div id="imp-screen" class="imp-body"></div>
           <div id="imp-review" class="imp-body" hidden></div>
@@ -1377,7 +1552,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
           </details>
         </section>
         <details class="panel fold" id="box-more">
-          <summary class="panel-head"><h2>Fill or move your box</h2><span class="eyebrow">Optional</span></summary>
+          <summary class="panel-head"><h2>Fill or move your box<button class="hlp" type="button" data-help="boxmore" aria-label="What is Fill or move your box?" aria-expanded="false">?</button></h2><span class="eyebrow">Optional</span></summary>
           <div class="codes-body">
             <div class="row"><button class="btn" type="button" id="box-from-planner">Copy my planner Pokémon into the box</button></div>
             <p class="muted small">Everything on the site lives in this browser. To move all your boxes, saved builds and settings to your phone or another computer at once, copy one code for all of it and paste it there. A backup file keeps them all safe too.</p>
@@ -1394,13 +1569,13 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
   </div>
   <div class="view-pane" id="view-builds" role="tabpanel" aria-labelledby="vt-builds" hidden>
     <section class="panel bc" aria-labelledby="h-bc">
-      <div class="panel-head"><h2 id="h-bc">Build center</h2><span class="eyebrow">New</span></div>
+      <div class="panel-head"><h2 id="h-bc">Build center<button class="hlp" type="button" data-help="bc" aria-label="What is the Build center?" aria-expanded="false">?</button></h2><span class="eyebrow">New</span></div>
       <p class="muted bc-intro">Builds you can breed from the Pokémon in your boxes, best first. Each one is checked with the planner, using only your Pokémon plus braces and Everstones (tick Allow buying from the GTL to also see each one with parents bought on the GTL, and a plan that buys them when your boxes can't make a card's picks). The first look is a quick check; a card it cut short has a Check deeper button. Open one in the planner to see which Pokémon go where. Builds that share an egg group often use the same Pokémon, so each card is one option rather than one of a set.</p>
       <div class="bc-bar">
         <div class="seg" role="group" aria-label="Show builds"><button type="button" data-bc-by="species">By species</button><button type="button" data-bc-by="group">By egg group</button></div>
         <input type="text" id="bc-filter" placeholder="Filter: Pokémon, egg group, 5×31…" autocomplete="off" aria-label="Filter builds">
         <label class="check" title="Off: every card uses only the Pokémon in your boxes. On: each build is also checked with parents bought on the GTL (1×31 to 3×31, with or without the nature) at the prices in the planner's Prices and options, showing how many breeds and box Pokémon that saves and what it costs; and a card your boxes can't make shows the cheapest plan that buys parents."><input type="checkbox" id="bc-gtl"> Allow buying from the GTL</label>
-        <span class="bc-sizes" role="group" aria-label="Buy sizes" title="Which parents the GTL suggestions may buy: 1×31, 2×31 and/or 3×31, with or without your nature, at the planner's prices"><label class="check"><input type="checkbox" data-bc-size="1"> 1×31</label><label class="check"><input type="checkbox" data-bc-size="2"> 2×31</label><label class="check"><input type="checkbox" data-bc-size="3"> 3×31</label></span>
+        <button class="hlp" type="button" data-help="bcgtl" aria-label="What is Allow buying from the GTL?" aria-expanded="false">?</button><span class="bc-sizes" role="group" aria-label="Buy sizes" title="Which parents the GTL suggestions may buy: 1×31, 2×31 and/or 3×31, with or without your nature, at the planner's prices"><label class="check"><input type="checkbox" data-bc-size="1"> 1×31</label><label class="check"><input type="checkbox" data-bc-size="2"> 2×31</label><label class="check"><input type="checkbox" data-bc-size="3"> 3×31</label></span>
         <button class="btn" type="button" id="bc-rescan">Check again</button>
       </div>
       <div class="bc-status" id="bc-status" role="status"></div>
@@ -1411,7 +1586,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
     <div class="cols cr">
       <div class="cr-side">
         <section class="panel" aria-labelledby="h-cr-mon">
-          <div class="panel-head"><h2 id="h-cr-mon">Wild Pokémon</h2><span class="eyebrow">Catch rate</span></div>
+          <div class="panel-head"><h2 id="h-cr-mon">Wild Pokémon<button class="hlp" type="button" data-help="crmon" aria-label="What is the catch rate?" aria-expanded="false">?</button></h2><span class="eyebrow">Catch rate</span></div>
           <div class="cr-mon">
             <span class="cr-spr" id="cr-spr"></span>
             <label class="f cr-species">Pokémon<input type="text" id="cr-species" data-combo="species" autocomplete="off" spellcheck="false" placeholder="Type a Pokémon" role="combobox" aria-expanded="false" aria-controls="combo-list" aria-autocomplete="list"></label>
@@ -1454,7 +1629,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
 
       <div class="cr-side">
         <section class="panel cr-best" aria-labelledby="h-cr-best" aria-live="polite">
-          <div class="panel-head"><h2 id="h-cr-best">Best ball</h2><span class="eyebrow" id="cr-best-when">This throw</span></div>
+          <div class="panel-head"><h2 id="h-cr-best">Best ball<button class="hlp" type="button" data-help="crbest" aria-label="What is Best ball?" aria-expanded="false">?</button></h2><span class="eyebrow" id="cr-best-when">This throw</span></div>
           <div id="cr-best"></div>
         </section>
 
@@ -1471,7 +1646,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
         </section>
 
         <section class="panel" aria-labelledby="h-cr-plan">
-          <div class="panel-head"><h2 id="h-cr-plan">Throw by throw</h2><span class="eyebrow" id="cr-plan-how">Best ball each turn</span></div>
+          <div class="panel-head"><h2 id="h-cr-plan">Throw by throw<button class="hlp" type="button" data-help="crplan" aria-label="What is Throw by throw?" aria-expanded="false">?</button></h2><span class="eyebrow" id="cr-plan-how">Best ball each turn</span></div>
           <div id="cr-plan"></div>
         </section>
 
@@ -1518,12 +1693,23 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
     </div>
   </div>
   <p class="site-foot">Smearguru · PokeMMO breeding planner · Alpha · updated /*BUILT*/ · <a href="https://github.com/ssmith130/PokeMMOBreeder/issues/new" target="_blank" rel="noopener">Report a problem</a>
+    · <button class="linkbtn" type="button" data-tour>Take the tour</button>
     · <button class="linkbtn" type="button" data-move title="One code with your boxes, saved builds, current setup and settings, to paste on your phone or another computer">Move to another device</button>
     · <button class="linkbtn" type="button" data-backup="save" title="Your boxes, saved builds, current setup and settings in one file">Download a backup</button> · <button class="linkbtn" type="button" data-backup="load">Load a backup</button></p>
   <p class="backup-msg" id="backup-msg" role="status" hidden></p>
   <input type="file" id="backup-file" accept=".json,application/json" hidden>
 </div>
 <button class="to-plan" type="button" id="to-plan" hidden>See the plan</button>
+<div class="hlp-pop" id="hlp-pop" role="dialog" aria-labelledby="hlp-h" hidden><div class="hlp-top"><strong id="hlp-h"></strong><button class="hlp-x" type="button" id="hlp-x" aria-label="Close">×</button></div><div class="hlp-vid" id="hlp-vid" title="Click to make it bigger"><video id="hlp-video" muted loop playsinline preload="none" width="854" height="480" aria-label="A short clip of this part of the site in use"></video></div><div id="hlp-body"></div></div>
+<div class="tour" id="tour" hidden>
+  <div class="tour-hole" id="tour-hole"></div>
+  <div class="tour-card" id="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-h" aria-describedby="tour-p" tabindex="-1">
+    <div class="tour-top"><span class="eyebrow" id="tour-n"></span><button class="linkbtn" type="button" id="tour-skip">Skip the tour</button></div>
+    <h2 id="tour-h"></h2>
+    <div id="tour-p"></div>
+    <div class="tour-foot"><div class="tour-dots" id="tour-dots" aria-hidden="true"></div><div class="row"><button class="btn" type="button" id="tour-back">Back</button><button class="btn primary" type="button" id="tour-next">Next</button></div></div>
+  </div>
+</div>
 
 <div class="pop" id="tree-pop" role="dialog" aria-modal="true" aria-labelledby="pop-title" hidden>
   <div class="pop-bar">
@@ -1568,17 +1754,32 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
   <p class="muted small">Or use a file: <button class="linkbtn" type="button" data-backup="save">download a backup</button> here and <button class="linkbtn" type="button" data-backup="load">load it</button> on the other device.</p>
 </dialog>
 
+<dialog class="party" id="party" aria-labelledby="party-title">
+  <div class="party-confetti" id="party-confetti" aria-hidden="true"></div>
+  <div class="party-stage" id="party-stage"></div>
+  <p class="party-kicker">Breeding done!</p>
+  <h2 id="party-title"></h2>
+  <div class="party-name" id="party-name"></div>
+  <div class="party-ivs" id="party-ivs"></div>
+  <div class="party-tags" id="party-tags"></div>
+  <p class="party-facts" id="party-facts"></p>
+  <div class="row"><button class="btn" type="button" id="party-box" hidden>See it in My box</button><button class="btn" type="button" id="party-copy">Copy for Discord</button><button class="btn primary" type="button" id="party-close">Yay!</button></div>
+</dialog>
+
 <script id="planner-src">
 /*PLANNER*/
 /*BUILDS*/
 </script>
 <script>
 /*CATCH*/
+/*SHOP*/
 </script>
 <script>
 const SPECIES = /*SPECIES*/[];
 const CATCH_DATA = /*CATCH_DATA*/{ rate: [], weight: [], alphaRate: { default: 10 }, alphas: { swarm: [], event: [], limited: [] } };
 const SHEET = '/*SHEET*/';
+// how far each icon is from the middle of its cell, in half sprite pixels (src/build-sprite-centers.py)
+const SPRITE_CENTERS = /*SPRITE_CENTERS*/{ sheet: [], unknown: [], costume: [] };
 document.documentElement.style.setProperty('--sheet', `url(${SHEET})`);
 document.documentElement.style.setProperty('--unknown-icon', 'url(/*UNKNOWN*/)');
 document.documentElement.style.setProperty('--costume-icons', 'url(/*COSTUME_ICONS*/)');
@@ -1611,26 +1812,45 @@ const NATURES = ['Adamant','Bashful','Bold','Brave','Calm','Careful','Docile','G
 // game data export says "Lightningrod"). Names typed, pasted, imported or saved the other way are read as the site's.
 const ABILITY_NAMES = { 'Neutralizing Gas': 'Reactive Gas', 'Slush Rush': 'Snow Plow', Lightningrod: 'Lightning Rod', Compoundeyes: 'Compound Eyes' };
 const abil = (a) => { const t = typeof a === 'string' ? a.slice(0, 40).trim() : ''; return ABILITY_NAMES[t] || t; };
+// "Use cheaper plan" price factors (research 2026-12-03, /price-research in the project): breeders of egg groups full of
+// common horde species (Field, Water A/B, Bug, Flying, Plant) sell below the grid price, while Dragon (few cheap
+// breeders of its own), Monster (starters, pseudo-legendaries), male Fairy (shiny egg hunters breed Chansey with them)
+// and Mineral (half the group is genderless, so few males) sell above it. Speed and Attack 31s cost the most, Defence
+// and Sp. Def the least. Estimates: players' 2023-2026 posts give ratios, not exact prices. Keys are saved with the
+// prices, so never rename one.
+const MARKET_GROUPS = [['Field', 'mkField', 0.8], ['Water 1', 'mkWater1', 0.8], ['Water 2', 'mkWater2', 0.8], ['Bug', 'mkBug', 0.8],
+  ['Flying', 'mkFlying', 0.8], ['Grass', 'mkGrass', 0.8], ['Human-Like', 'mkHumanLike', 1], ['Amorphous', 'mkAmorphous', 1], ['Water 3', 'mkWater3', 1],
+  ['Mineral', 'mkMineral', 1.3], ['Monster', 'mkMonster', 1.5], ['Fairy', 'mkFairy', 1.5], ['Dragon', 'mkDragon', 1.75]];
+const MARKET_STATS = [['mkHp', 'HP', 1], ['mkAtk', 'Atk', 1.15], ['mkDef', 'Def', 0.85], ['mkSpa', 'SpA', 1.15], ['mkSpd', 'SpD', 0.85], ['mkSpe', 'Spe', 1.3]];
+// The factors in the shape the planner takes (opts.market)
+const marketOf = (P) => ({ groups: Object.fromEntries(MARKET_GROUPS.map(([g, k]) => [g, P[k]])), stats: MARKET_STATS.map(([k]) => P[k]), rare31: P.mkRare31, rare71: P.mkRare71 });
 const PRICE_FIELDS = [
   ['brace', 'Brace, any stat', 10000],
-  ['everstone', 'Everstone (GTL)', 5890],
+  ['everstone', 'Everstone (GTL)', 4800],
   ['incense', 'Incense (Sea and Lax are half)', 9600],
   ['gender11', 'Gender pick, 1:1 or the common gender', 5000],
   ['gender31', 'Gender pick, rare gender of 3:1', 9000],
   ['gender71', 'Gender pick, rare gender of 7:1', 21000],
-  // GTL prices, shown in the "Buy parents on the GTL" grid. 1x31/2x31/3x31 follow PikaMMO's GTL guide
-  // (~5k, ~20k, ~80k); natured ones and 2x31/3x31 Dittos are guesses.
-  ['buy', 'Buy a 1×31 Pokémon', 5000, 'grid'],
-  ['buy2', 'Buy a 2×31 Pokémon', 20000, 'grid'],
-  ['buy3', 'Buy a 3×31 Pokémon', 80000, 'grid'],
-  ['buyNatured', 'Buy a 1×31 with your nature', 8000, 'grid'],
-  ['buyNatured2', 'Buy a 2×31 with your nature', 40000, 'grid'],
-  ['buyNatured3', 'Buy a 3×31 with your nature', 160000, 'grid'],
-  ['buyDitto', 'Buy a 1×31 Ditto', 15000, 'grid'],
-  ['buyDitto2', 'Buy a 2×31 Ditto', 40000, 'grid'],
-  ['buyDitto3', 'Buy a 3×31 Ditto', 120000, 'grid'],
+  // GTL prices, shown in the "Buy parents on the GTL" grid. Estimates from PokeMMO forum posts, late 2026 (sources
+  // in README "Prices are estimates"): breeders sell low since alphas and alt accounts flooded the GTL ("alphas set
+  // the floor price for 2x31s, Dittos set the floor price for 1x31s"); Dittos under 4k (Nov 2026), a box of 60
+  // ~250-300k. Before 2026-12-03 these were 5k/20k/80k, natured 8k/40k/160k, Ditto 6k/25k/100k (OLD_BUY below).
+  ['buy', 'Buy a 1×31 Pokémon', 3000, 'grid'],
+  ['buy2', 'Buy a 2×31 Pokémon', 8000, 'grid'],
+  ['buy3', 'Buy a 3×31 Pokémon', 35000, 'grid'],
+  ['buyNatured', 'Buy a 1×31 with your nature', 5000, 'grid'],
+  ['buyNatured2', 'Buy a 2×31 with your nature', 15000, 'grid'],
+  ['buyNatured3', 'Buy a 3×31 with your nature', 60000, 'grid'],
+  ['buyDitto', 'Buy a 1×31 Ditto', 4000, 'grid'],
+  ['buyDitto2', 'Buy a 2×31 Ditto', 10000, 'grid'],
+  ['buyDitto3', 'Buy a 3×31 Ditto', 40000, 'grid'],
   ['haChance', 'Hidden ability pass %', 60],
   ['abilityChance', 'Regular ability pass %', 80],
+  // "Use cheaper plan": a bought Pokémon costs its grid price times these (see MARKET_GROUPS below)
+  ...MARKET_GROUPS.map(([g, k, f]) => [k, g, f, 'market']),
+  ...MARKET_STATS.map(([k, label, f]) => [k, label, f, 'market']),
+  ['mkRare31', 'Rare gender of a 3:1 line', 1.4, 'market'],
+  ['mkRare71', 'Rare gender of a 7:1 line (a female starter)', 2, 'market'],
 ];
 // TMs and held items the finished Pokémon can need. TM prices are mart prices from the PokeMMO Wiki.
 // Held items cost BP, so their dollar prices are rough GTL guesses.
@@ -1656,6 +1876,9 @@ const LEARNERS = /*LEARNERS*/{};
 const TM_LEARNERS = Object.fromEntries(Object.entries(/*TMS*/{}).map(([mv, nums]) => [mv, new Set(nums)]));
 // Which parents the plan may buy: p = any nature, n = your nature; each holds the 1x31, 2x31 and 3x31 ticks.
 // Old saves only have "buy" (1x31, with or without the nature), so that turns on both 1x31 ticks.
+// GTL buy prices before 2026-12-03 (saves still holding one of these get the new default; see normalizeData)
+const OLD_BUY = { buy: 5000, buy2: 20000, buy3: 80000, buyNatured: 8000, buyNatured2: 40000, buyNatured3: 160000, buyDitto: 6000, buyDitto2: 25000, buyDitto3: 100000 };
+const PRICE_DEFAULT = Object.fromEntries(PRICE_FIELDS.map((f) => [f[0], f[2]]));
 const BUY_KEYS = { p: ['buy', 'buy2', 'buy3'], n: ['buyNatured', 'buyNatured2', 'buyNatured3'], d: ['buyDitto', 'buyDitto2', 'buyDitto3'] };
 function normalizeBuys(b, old) {
   const list = (a) => [0, 1, 2].map((i) => (Array.isArray(a) ? a[i] === true : false));
@@ -1676,12 +1899,17 @@ const money = (n) => '$' + Math.round(n).toLocaleString('en-US');
 // Box icon from the sprite sheet (25 per row, 40x30 each, ordered by dex number).
 // Unknown or empty species get the "?" icon (data/unknown-icon.png), drawn on its own rather than from the sheet.
 // shiny = the shiny colours (data/shiny-icons.webp, same layout). Costumed icons have no shiny version yet.
-function sprite(name, scale = 2, costume = '', shiny = false) {
+// centre = move the icon so its visible pixels sit in the middle of its box (for a sprite alone in a frame);
+// box icons stand on the bottom of their cell, so most would look low. Shifts come from data/sprite-centers.json.
+function sprite(name, scale = 2, costume = '', shiny = false, centre = false) {
   const s = sp(name);
   const c = costume && s ? COSTUME_ICONS.indexOf(`${costume}|${s.n}`) : -1;
-  if (c >= 0) return `<span class="spr cos" style="--x:${c};--y:0;--s:${scale}" role="img" aria-label="${esc(`${costume} ${s.n}`)}"></span>`;
+  // centring: an extra class and the shift for cell k of that sheet's list
+  const mid = (list, k) => centre ? [' ctr', `--cx:${list[2 * k] || 0};--cy:${list[2 * k + 1] || 0};`] : ['', ''];
+  if (c >= 0) { const [cls, st] = mid(SPRITE_CENTERS.costume, c); return `<span class="spr cos${cls}" style="${st}--x:${c};--y:0;--s:${scale}" role="img" aria-label="${esc(`${costume} ${s.n}`)}"></span>`; }
   const i = s && s.i ? s.i - 1 : 649;
-  return `<span class="spr${s && s.i ? (shiny ? ' shiny' : '') : ' unk'}" style="--x:${i % 25};--y:${Math.floor(i / 25)};--s:${scale}" role="img" aria-label="${s ? esc(`${shiny ? 'Shiny ' : ''}${s.n}`) : 'Unknown Pokémon'}"></span>`;
+  const [cls, st] = s && s.i ? mid(SPRITE_CENTERS.sheet, i) : mid(SPRITE_CENTERS.unknown, 0);
+  return `<span class="spr${s && s.i ? (shiny ? ' shiny' : '') : ' unk'}${cls}" style="${st}--x:${i % 25};--y:${Math.floor(i / 25)};--s:${scale}" role="img" aria-label="${s ? esc(`${shiny ? 'Shiny ' : ''}${s.n}`) : 'Unknown Pokémon'}"></span>`;
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // What an egg of this line hatches as. Nidoran and Volbeat/Illumise eggs depend on their gender.
@@ -1735,7 +1963,12 @@ function normalizeData(d) {
   if (!d || typeof d !== 'object' || !d.target || typeof d.target !== 'object' || !Array.isArray(d.mons)) return null;
   const t = d.target, P0 = d.prices && typeof d.prices === 'object' ? d.prices : {};
   // Saves from before 2026-11-29 hold the old wiki gender prices ($10k / $25k); the game charges $9k / $21k.
-  const P = P0.gender31 === 10000 && P0.gender71 === 25000 ? { ...P0, gender31: 9000, gender71: 21000 } : P0;
+  const P = P0.gender31 === 10000 && P0.gender71 === 25000 ? { ...P0, gender31: 9000, gender71: 21000 } : { ...P0 };
+  // ... and before 2026-12-03 the old Everstone and Ditto guesses (GTL Everstone 4,800, a 1x31 Ditto ~6k now)
+  if (P.everstone === 5890) P.everstone = 4800;
+  if (P.buyDitto === 15000 && P.buyDitto2 === 40000 && P.buyDitto3 === 120000) Object.assign(P, { buyDitto: 6000, buyDitto2: 25000, buyDitto3: 100000 });
+  // ... and the GTL buy prices before the late-2026 recalibration (each price still at its old default moves)
+  for (const [k, v] of Object.entries(OLD_BUY)) if (P[k] === v) P[k] = PRICE_DEFAULT[k];
   return {
     target: { species: str(t.species), ivs: ivList(t.ivs), gender: t.gender === 'F' || t.gender === 'M' ? t.gender : 'A', nature: NATURES.includes(t.nature) ? t.nature : '',
       ability: abil(t.ability), wantMoves: !!t.wantMoves, moves: strs(t.moves), shiny: t.shiny === true, ot: t.ot === true, alpha: t.alpha === true, costume: okCostume(str(t.species), t.costume) },
@@ -1772,6 +2005,15 @@ function cleanLuck(a) {
 const luckEntries = () => (state.luck || []).flatMap((g) => g.entries);
 // The current setup in the same shape, so it can be saved or compared with a saved build.
 function buildData() { return normalizeData(state); }
+// A plan opened from a plan link (#p=, see planLink) is made from the sender's Pokémon, which come in the link as the
+// rows. While it's on screen your box is left out, so you see their plan without needing their Pokémon.
+// state.shared = { name, mine: your rows from before, to put back with "Plan it with my Pokémon" }.
+const boxOn = () => !!state.useBox && !state.shared;
+function cleanShared(x) {
+  if (!x || typeof x !== 'object') return null;
+  const d = normalizeData({ target: { ivs: [] }, mons: Array.isArray(x.mine) ? x.mine : [] });
+  return { name: str(x.name).slice(0, 40), mine: d ? d.mons : [] };
+}
 
 let state = load() || { ...emptySetup(), prices: defaultPrices(), mode: 'breeds', buys: normalizeBuys(null, false), exact: false, treeDir: 'lr', buildId: null, done: [], eggs: [], useBox: false, boxSync: true };
 function save() { try { localStorage.setItem('pokemmo-breeding-v1', JSON.stringify(state)); } catch (e) {} }
@@ -1780,7 +2022,7 @@ function load() {
     const s = JSON.parse(localStorage.getItem('pokemmo-breeding-v1'));
     const d = normalizeData(s);
     if (d) return { ...d, mons: d.mons.map((m) => ({ id: uid++, ...m })), treeDir: s.treeDir === 'td' ? 'td' : 'lr', buildId: typeof s.buildId === 'string' ? s.buildId : null,
-      useBox: !!s.useBox, boxSync: s.boxSync !== false, boxOnly: s.boxOnly === true, protect: s.protect === true, ditto: s.ditto === true, ...(typeof s.exactBefore25 === 'boolean' ? { exactBefore25: s.exactBefore25 } : {}) };
+      useBox: !!s.useBox, shared: cleanShared(s.shared), boxSync: s.boxSync !== false, boxOnly: s.boxOnly === true, protect: s.protect === true, ditto: s.ditto === true, cheaper: s.cheaper === true, ...(typeof s.exactBefore25 === 'boolean' ? { exactBefore25: s.exactBefore25 } : {}) };
   } catch (e) {}
   return null;
 }
@@ -1926,13 +2168,13 @@ function renderCostumeGoal() {
 function costumeLeftOut() {
   const t = state.target, keep = (m) => !costumeOf(m) || (t.costume && m.costume === t.costume);
   let n = state.mons.filter((m) => sp(m.species) && !keep(m)).reduce((a, m) => a + m.qty, 0);
-  if (state.useBox) for (const b of box.boxes) for (const m of b.slots) if (m && !keep(m)) n++;
+  if (boxOn()) for (const b of box.boxes) for (const m of b.slots) if (m && !keep(m)) n++;
   return n;
 }
 // How many shinies a normal plan would leave out (rows here, plus the box when it's in use).
 function shinyLeftOut() {
   let n = state.mons.filter((m) => m.shiny && sp(m.species)).reduce((a, m) => a + m.qty, 0);
-  if (state.useBox) for (const b of box.boxes) for (const m of b.slots) if (m && m.shiny) n++;
+  if (boxOn()) for (const b of box.boxes) for (const m of b.slots) if (m && m.shiny) n++;
   return n;
 }
 // Wanted egg moves that a TM in the list takes care of, and the ones that still have to be bred in.
@@ -2025,21 +2267,43 @@ function renderMons() {
         <div class="f"><span id="m${m.id}-moves-l">Egg moves it knows</span><div class="multi">${movePills(m)}<input type="text" id="m${m.id}-moves" data-combo="moves" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="combo-list" aria-labelledby="m${m.id}-moves-l" autocomplete="off" spellcheck="false" placeholder="Add egg move"></div></div>
       </div>
     </div>`;
-  }).join('') || `<div class="empty">${state.useBox ? 'The planner uses the Pokémon in your box. Add any others you have here.' : 'No Pokémon yet. Add the ones you plan to breed with.'}</div>`;
+  }).join('') || `<div class="empty">${boxOn() ? 'The planner uses the Pokémon in your box. Add any others you have here.' : 'No Pokémon yet. Add the ones you plan to breed with.'}</div>`;
 }
 
 function renderPrices() {
   const icon = { brace: braceFan(), everstone: itemIcon(EVERSTONE), incense: incenseIcon('Sea Incense') };
-  $('prices').innerHTML = PRICE_FIELDS.filter((f) => f[3] !== 'grid').map(([k, label]) => `<label class="f"><span>${icon[k] || ''}${label}</span><input type="number" min="0" step="${k.endsWith('Chance') ? 5 : 500}" id="p-${k}" data-p="${k}" value="${state.prices[k]}"></label>`).join('');
+  $('prices').innerHTML = PRICE_FIELDS.filter((f) => f[3] !== 'grid' && f[3] !== 'market').map(([k, label]) => `<label class="f"><span>${icon[k] || ''}${label}</span><input type="number" min="0" step="${k.endsWith('Chance') ? 5 : 500}" id="p-${k}" data-p="${k}" value="${state.prices[k]}"></label>`).join('');
   $('mode').value = state.mode;
   $('protect').checked = !!state.protect;
   $('protect-note').hidden = !state.protect;
   $('ditto-pref').checked = !!state.ditto;
   $('ditto-note').hidden = !state.ditto;
+  renderCheaper();
+  renderMarket();
   renderBuys();
   $('exact').checked = state.exact;
 }
 
+// "Use cheaper plan": plans for the lowest cost (the Plan for list shows Lowest cost and is locked while it's on).
+function renderCheaper() {
+  const on = !!state.cheaper;
+  $('cheaper').checked = on;
+  $('mode').disabled = on;
+  $('mode').value = on ? 'cost' : state.mode;
+  $('mode').title = on ? 'Use cheaper plan always plans for the lowest cost' : '';
+  const note = $('cheaper-note');
+  note.hidden = !on;
+  if (!on) return;
+  const buying = anyBuy(state.buys) && !buyOffReason();
+  note.innerHTML = `Plans for the lowest cost, with the GTL prices below adjusted to the market: Pokémon from cheap egg groups (Field, Water A, Bug, Flying, Plant) cost less than ones from Dragon, Monster or Fairy, and Speed and Attack 31s cost more than Defence ones (set the numbers under Prices by egg group, stat and gender). It can also breed the 31s into a <b>bridge</b>: a male of a line that shares your Pokémon's egg group and is in a cheaper one too, like a Rhyhorn (Field and Monster) for a Larvitar. Plans can take more breeds.${buying ? '' : ' <b>Tick some GTL buys below</b>: with nothing to buy, this only plans for the lowest cost.'}`;
+}
+function renderMarket() {
+  const P = state.prices;
+  const input = (k, label) => `<label><span>${label}</span><input type="number" min="0" step="0.05" id="p-${k}" data-p="${k}" value="${P[k]}" aria-label="${label} price factor"></label>`;
+  $('market-groups').innerHTML = MARKET_GROUPS.map(([g, k]) => input(k, esc(eggName(g)))).join('');
+  $('market-stats').innerHTML = MARKET_STATS.map(([k, label]) => input(k, `31 ${label}`)).join('')
+    + input('mkRare31', 'Rare gender, 3:1') + input('mkRare71', 'Rare gender, 7:1');
+}
 // The buying grid: a row per number of 31s, a tick and a price for any nature and for your nature, and the Ditto price.
 function renderBuys() {
   const b = state.buys, P = state.prices;
@@ -2052,7 +2316,16 @@ function renderBuys() {
     + [0, 1, 2].map((i) => `<span class="iv">${i + 1}×31</span>${cell('p', i)}${cell('n', i)}<span class="buy-cell">${price(BUY_KEYS.d[i], `${i + 1}×31 Ditto`, b.p[i])}</span>`).join('');
 }
 
-function renderAll() { renderTarget(); renderMons(); renderPrices(); schedule(); }
+function renderAll() { renderTarget(); renderMons(); renderPrices(); renderShared(); schedule(); }
+// the note over a plan opened from a plan link, and the list's heading while it's on screen
+function renderShared() {
+  const bar = $('shared-bar'), sh = state.shared;
+  bar.hidden = !sh;
+  $('h-mons').firstChild.nodeValue = sh ? 'Pokémon in the shared plan' : 'Pokémon you have';
+  if (!sh) { bar.innerHTML = ''; return; }
+  bar.innerHTML = `<strong>Plan from a link${sh.name ? `: “${esc(sh.name)}”` : ''}.</strong> It's made from the Pokémon the sender has, listed under Pokémon in the shared plan, so you can follow it without having them. Your box is left out while it's shown. <button class="linkbtn" type="button" id="shared-mine">Plan it with my Pokémon instead</button>`;
+}
+
 
 function readIv(el) { if (el.type === 'checkbox') return el.checked ? 31 : null; const v = el.value.trim(); if (v === '') return null; return Math.max(0, Math.min(31, parseInt(v, 10) || 0)); }
 
@@ -2092,7 +2365,8 @@ document.addEventListener('change', (e) => {
   if (el.id === 'mode') { state.mode = el.value; return changed(); }
   if (el.id === 'protect') { state.protect = el.checked; $('protect-note').hidden = !el.checked; return changed(); }
   if (el.id === 'ditto-pref') { state.ditto = el.checked; $('ditto-note').hidden = !el.checked; bcBoxChanged(); return changed(); }
-  if (el.dataset.buy) { const side = el.dataset.buy[0], i = +el.dataset.buy[1]; state.buys[side][i] = el.checked; renderBuys(); return changed(); }
+  if (el.id === 'cheaper') { state.cheaper = el.checked; renderCheaper(); return changed(); }
+  if (el.dataset.buy) { const side = el.dataset.buy[0], i = +el.dataset.buy[1]; state.buys[side][i] = el.checked; renderBuys(); renderCheaper(); return changed(); }
   if (el.id === 'exact') { state.exact = el.checked; delete state.exactBefore25; renderTarget(); renderMons(); return changed(); }
   // 25+ is good enough: the goal's 31s become 25s (and back), in exact numbers so 25-30 parents count
   if (el.id === 't-25') {
@@ -2865,7 +3139,7 @@ function liveSprite(el) {
   if (el.id === 't-species') goalSprite(el.value);
   else if (el.id === 'finder-species') $('finder-spr').innerHTML = html;
   else if (el.id === 'bx-species') $('bx-spr').innerHTML = sprite(el.value, 2, '', !!(boxDraft && boxDraft.mon.shiny));
-  else if (el.id === 'cr-species') $('cr-spr').innerHTML = sprite(el.value, 2);
+  else if (el.id === 'cr-species') $('cr-spr').innerHTML = sprite(el.value, 2, '', false, true);
   else { const card = el.closest('.mon'), m = card && state.mons.find((x) => x.id === +card.dataset.id), s = card ? card.querySelector('.mon-idx .spr') : el.closest('.obtain').querySelector('.spr'); if (s) s.outerHTML = m ? rowSprite(m, el.value) : html; }
 }
 document.addEventListener('focusin', (e) => {
@@ -3016,7 +3290,7 @@ function buildInput() {
   const pool = [];
   const shiny = !!t.shiny, alpha = !!t.alpha, costume = okCostume(t.species, t.costume);
   // "Only use Pokémon from my box": the rows typed in here are left out, and nothing is bought
-  const boxOnly = !!(state.useBox && state.boxOnly);
+  const boxOnly = !!(boxOn() && state.boxOnly);
   // Pokémon you hatched in ticked breeds and told the planner about ("Got a lucky roll?") go first, and the rows
   // used up breeding them count down
   const canonAll = (sTarget && sp(sTarget.b || sTarget.n) && sp(sTarget.b || sTarget.n).m) || [], rowUse = new Map();
@@ -3043,14 +3317,16 @@ function buildInput() {
     abilityHidden: !!(sTarget && t.ability && sTarget.h === t.ability), moves: bredMoves(), costume, ot: shiny && !!t.ot };
   const prices = { ...P, haChance: (P.haChance || 0) / 100, abilityChance: (P.abilityChance || 0) / 100 };
   // shinies and alphas can't be bought as parents here: a shiny or alpha plan uses only the ones you have
-  const opts = { mode: state.mode, buy: anyBuy(state.buys) && !shiny && !alpha && !boxOnly, buyIV: countsOf(state.buys.p), buyNat: countsOf(state.buys.n), noBuy: shiny || alpha || boxOnly,
-    work: PLAN_WORK, timeLimit: PLAN_CLOCK, protect: !!state.protect, ...(state.ditto ? { ditto: true } : {}) };
+  const opts = { mode: state.cheaper ? 'cost' : state.mode, buy: anyBuy(state.buys) && !shiny && !alpha && !boxOnly, buyIV: countsOf(state.buys.p), buyNat: countsOf(state.buys.n), noBuy: shiny || alpha || boxOnly,
+    work: PLAN_WORK, timeLimit: PLAN_CLOCK, protect: !!state.protect, ...(state.ditto ? { ditto: true } : {}),
+    // "Use cheaper plan": market prices by egg group, stat and gender, and bridge lines
+    ...(state.cheaper ? { market: marketOf(P), bridges: true } : {}) };
   // a plan locked for this goal keeps its box Pokémon in the list (see boxPool)
   const lk = lockFor(lockKeyOf({ target, prices, opts })), must = lk ? lockBoxIds(lk) : null;
   // Pokémon from the box, the ones that can help most first; the planner takes up to 63 in all.
   boxUse = { used: 0, left: 0 };
   let small = null, spare = [];
-  if (state.useBox) {
+  if (boxOn()) {
     const canon = (sTarget && sp(sTarget.b || sTarget.n) && sp(sTarget.b || sTarget.n).m) || [];
     const rows = pool.length, picked = boxPool(63 - rows, must);
     boxUse = { used: picked.mons.filter((b) => !b.spent).length, left: picked.left };
@@ -3099,7 +3375,7 @@ function schedule() {
 // Why the GTL ticks don't count right now (shown under the grid), or '' when they do.
 function buyOffReason() {
   if (!anyBuy(state.buys)) return '';
-  if (state.useBox && state.boxOnly) return 'Buying is off: "Only use Pokémon from my box" is ticked above, so the plan never buys parents. Untick it to let these count.';
+  if (boxOn() && state.boxOnly) return 'Buying is off: "Only use Pokémon from my box" is ticked above, so the plan never buys parents. Untick it to let these count.';
   if (state.target.shiny) return 'Buying is off for a shiny goal: a shiny only breeds from shinies, so every parent has to be one you own.';
   if (state.target.alpha) return 'Buying is off for an alpha goal: an alpha egg needs two alpha parents, so every parent has to be one you own.';
   return '';
@@ -3121,12 +3397,13 @@ function run() {
     return showMessage(`A ${base.target.costume} costume only comes from a parent wearing it. Pick the costume on your ${base.target.costume} ${dex.lineOf(state.target.species)} line Pokémon (here or in your box) to see a plan.`);
   if (!base.pool.length && state.target.alpha) return showMessage(`An alpha egg needs two alpha parents. Tick Alpha on the alpha${state.target.shiny ? ' shiny' : ''} Pokémon you have (here or in your box) to see a plan.`);
   if (!base.pool.length && state.target.shiny) return showMessage('A shiny can only be bred from two shiny parents. Tick Shiny on the shiny Pokémon you have (here or in your box) to see a plan.');
-  if (!base.pool.length) return showMessage(state.useBox ? 'Add the Pokémon you have, here or in your box, to see a plan.' : 'Add the Pokémon you have to see a plan.');
+  if (!base.pool.length && !(state.shared && lockFor(lockKeyOf(base)))) return showMessage(boxOn() ? 'Add the Pokémon you have, here or in your box, to see a plan.' : 'Add the Pokémon you have to see a plan.');
   // A plan already made for this goal stays (see "locked plans" below), unless a lucky roll or "Mark as obtained"
   // changed what it should be made from, or you asked for a new search.
   const skey = lockKeyOf(base), lk = lockFor(skey), live = lk && lockLive(lk);
   if (live && !skip && useLock(lk, base, skey)) return;
-  const input = deepen(base, lk ? lk.level : 0);
+  const input = deepen(base, Math.max(lk ? lk.level : 0, linkDeep));
+  linkDeep = 0;
   // "Look for a better plan" (or "check deeper") with Pokémon the plan didn't have: the new plan only replaces
   // the locked one if it does better
   let cmp = null;
@@ -3154,8 +3431,9 @@ function run() {
 // as deep as before. "Look for a better plan" searches with everything you have now and keeps the old plan
 // unless the new one does better.
 const LOCK_KEY = 'pokemmo-breeding-locks', LOCK_MAX = 8;
-let lockSkip = '', lockNote = '', lockQuiet = false, lockCmp = null, patchJob = null, planKeyNow = '', lockStore = null;
-const lockKeyOf = (input) => hashStr(JSON.stringify([input.target, input.prices, input.opts]));
+let linkDeep = 0, lockSkip = '', lockNote = '', lockQuiet = false, lockCmp = null, patchJob = null, planKeyNow = '', lockStore = null;
+// a plan from a link is kept apart from your own plan for the same goal
+const lockKeyOf = (input) => hashStr(JSON.stringify([input.target, input.prices, input.opts, ...(state.shared ? ['shared'] : [])]));
 function lockMemo() {
   if (!lockStore) { try { const o = JSON.parse(localStorage.getItem(LOCK_KEY)); lockStore = o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { lockStore = {}; } }
   return lockStore;
@@ -3414,7 +3692,7 @@ document.addEventListener('click', (e) => {
   lockSkip = 'better';
   run();
 });
-function showMessage(msg) { stopLuck(); jobId++; $('plan-status').textContent = ''; $('results').innerHTML = `<div class="empty">${esc(msg)}</div>`; }
+function showMessage(msg) { shownPlan = null; stopLuck(); jobId++; $('plan-status').textContent = ''; $('results').innerHTML = `<div class="empty">${esc(msg)}</div>`; }
 
 // ---------- results ----------
 // Phones: the "See the plan" button shows while the plan is off screen.
@@ -3533,14 +3811,41 @@ function buyAltsHtml(leafR) {
 }
 function lineGroups(line) { const L = dex.lines.get(line); return L ? [...L.groups].map(eggName).join(' / ') : ''; }
 function gSym(g) { return g === 'F' ? '<span class="g-F" title="Female">♀</span>' : g === 'M' ? '<span class="g-M" title="Male">♂</span>' : ''; }
-function ivChips(iv, lost = []) {
+// The highest each IV can come out (hi) next to the planner's sure floor (r.iv): a braced stat copies that parent,
+// any other one is a copy of either parent or their floored average, so it lands between the two parents' values.
+// A Pokémon you own is exact. Used to say "Def 26+" instead of calling a stat under 31 locked.
+function ivHi(r) {
+  const n = r.node;
+  if (!n || n.t !== 'breed') return r.iv;
+  const a = ivHi(n.a), b = ivHi(n.b);
+  return r.iv.map((_, s) => (s === n.bA ? a[s] : s === n.bB ? b[s] : Math.max(a[s], b[s])));
+}
+// Sure: always 31, or always 0 for a 0 goal. Anything else is a floor (or an exact number under 31).
+const ivSure = (lo, hi, want) => (want === 0 ? hi === 0 : lo === 31);
+const ivVal = (lo, hi) => `${lo}${hi > lo ? '+' : ''}`;
+function ivChips(iv, lost = [], hi = iv) {
   const t = state.target.ivs;
   const out = [];
   iv.forEach((v, i) => {
     if (!Planner.meets(v, t[i])) return;
-    out.push(lost.includes(i) ? `<span class="iv s-${STAT_KEYS[i]} lost" title="Not passed on in this breed">${STAT_LABEL[i]} ${v}</span>` : `<span class="iv s-${STAT_KEYS[i]}">${STAT_LABEL[i]} ${v}</span>`);
+    const sure = ivSure(v, hi[i], t[i]);
+    const title = sure ? '' : hi[i] > v ? `${STAT_LABEL[i]} ${v} to ${hi[i]}: at least ${v}, not a sure 31` : `${STAT_LABEL[i]} ${v}: not a 31`;
+    out.push(lost.includes(i) ? `<span class="iv s-${STAT_KEYS[i]}${sure ? '' : ' iv-floor'} lost" title="Not passed on in this breed">${STAT_LABEL[i]} ${ivVal(v, hi[i])}</span>` : `<span class="iv s-${STAT_KEYS[i]}${sure ? '' : ' iv-floor'}"${title ? ` title="${title}"` : ''}>${STAT_LABEL[i]} ${ivVal(v, hi[i])}</span>`);
   });
   return out.length ? `<div class="ivs">${out.join('')}</div>` : '<span class="muted small">No IVs needed</span>';
+}
+// "Hatches X with ..." : only sure 31s (and sure 0s) are locked; the other goal stats show their floor, "Def 26+".
+function hatchIVs(r) {
+  const t = state.target.ivs, hi = ivHi(r), at31 = [], at0 = [], est = [];
+  r.iv.forEach((v, i) => {
+    if (!Planner.meets(v, t[i])) return;
+    const l = `<b class="ink">${STAT_LABEL[i]}</b>`;
+    if (!ivSure(v, hi[i], t[i])) est.push(`<b class="ink">${STAT_LABEL[i]} ${ivVal(v, hi[i])}</b>`);
+    else (t[i] === 0 ? at0 : at31).push(l);
+  });
+  const and = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0] || '');
+  const locked = [at31.length ? `${and(at31)} locked at 31` : '', at0.length ? `${and(at0)} locked at 0` : ''].filter(Boolean).join(', ');
+  return locked && est.length ? `${locked}, plus ${and(est)}` : locked || and(est) || 'no locked IVs';
 }
 function itemFor(n, side) {
   const b = side === 'a' ? n.bA : n.bB;
@@ -3561,13 +3866,14 @@ function leafCard(r, hold, lost) {
     const fresh = obtainNote && obtainNote.job === jobId && (p.boxId ? p.boxId === obtainNote.boxId : state.mons[p.row - 1] && state.mons[p.row - 1].id === obtainNote.id);
     const at = p.boxId && !p.spent ? findMon(p.boxId) : null;
     const egg = p.hatched && luckEntries().some((e) => e.id === p.hatched && e.egg);
-    const where = p.hatched ? (egg ? 'your egg, not hatched yet' : 'you hatched it') : p.boxId ? (p.spent ? 'from your box, used' : at ? `in <button class="linkbtn" type="button" data-show-mon="${esc(p.boxId)}" title="Show it in My box">${esc(box.boxes[at.b].name)}, ${spotText(at.s, true)}</button>` : 'in your box') : `your #${p.row}`;
+    const where = p.hatched ? (egg ? 'your egg, not hatched yet' : 'you hatched it') : p.boxId ? (p.spent ? 'from your box, used' : at ? `in <button class="linkbtn" type="button" data-show-mon="${esc(p.boxId)}" title="Show it in My box">${esc(box.boxes[at.b].name)}, ${spotText(at.s, true)}</button>` : 'in your box') : state.shared ? `their #${p.row}` : `your #${p.row}`;
     const nick = p.boxId && boxNick(p.boxId);
     return `<div class="card${fresh ? ' fresh' : ''}"><div class="who${p.alpha ? ' alpha' : ''}">${sprite(p.species, 2, p.costume, !!p.shiny)}<span class="name">${gSym(p.gender)} ${p.shiny ? SHINY_STAR : ''}${p.alpha ? ALPHA_MARK : ''}${p.costume ? `${costumeTag(p.costume)} ` : ''}${esc(p.species)}${nick ? ` “${esc(nick)}”` : ''}${p.ot && state.target.shiny && state.target.ot ? ' <span class="tip-ot" title="Caught by you: the egg keeps your OT">OT</span>' : ''} <span class="muted small nobr where"${egg ? ` data-egg-of="${esc(p.hatched)}"` : ''}><span class="dot">· </span>${where}</span></span></div>${ivChips(r.iv, lost)}${tags.length ? `<div class="tags">${tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('')}</div>` : ''}${hold || p.species !== state.target.species ? evolveNote(p.species, p.nature) : ''}${hold ? `<span class="hold">${hold}</span>` : ''}</div>`;
   }
   if (n.t === 'buy') {
     // a father ('C') can be any species that shares an egg group; a mother passes on her species
-    const what = n.ditto ? 'Ditto' : `${esc(hatchLabel(n.line, n.gender))}${n.kind === 'C' && lineGroups(n.line) ? ` <span class="muted small">or any ${esc(lineGroups(n.line))} Pokémon</span>` : ''}`;
+    // with Use cheaper plan (n.group) a father is priced as one from the cheapest egg group he can come from
+    const what = n.ditto ? 'Ditto' : `${esc(hatchLabel(n.line, n.gender))}${n.kind === 'C' && n.group ? ` <span class="muted small">or any ${esc(eggName(n.group))} Pokémon (cheapest group)</span>` : n.kind === 'C' && lineGroups(n.line) ? ` <span class="muted small">or any ${esc(lineGroups(n.line))} Pokémon</span>` : ''}`;
     const leaf = { line: n.line, gender: n.gender, stat: n.stat, stats: n.stats, count: n.count, nat: !!n.nat, ditto: !!n.ditto, kind: n.kind || 'C' };
     return `<div class="card buy" data-leaf="${esc(JSON.stringify(leaf))}"><div class="who">${n.ditto ? sprite('Ditto') : hatchSprite(n.line, n.gender)}<span class="name">Buy or catch ${gSym(n.gender)} ${what}</span></div><span class="small">${leafStats(leaf)} · <span style="color:var(--cost)">${money(r.cost)}</span> on the GTL</span>${n.ditto ? '' : evolveNote(dex.hatchName(n.line, n.gender))}${hold ? `<span class="hold">${hold}</span>` : ''}${n.ditto ? '' : buyAltsHtml(r)}${OBTAIN_BTN}</div>`;
   }
@@ -3671,7 +3977,7 @@ function childCard(r, isFinal, num, hold, check) {
   if (n.nat) tags.push(esc(state.target.nature));
   if (n.abil) tags.push(esc(abilityFor(n.baby || dex.hatchName(n.line, n.gender))));
   if (n.mv) tags.push(...bredMoves().map(esc));
-  return `<div class="card ${isFinal ? 'result' : ''}"><div class="who${alpha ? ' alpha' : ''}">${n.baby ? sprite(n.baby, 2, '', shiny) : n.cos ? sprite(dex.hatchName(n.line, n.gender), 2, state.target.costume, shiny) : sprite(dex.hatchName(n.line, n.gender), 2, '', shiny)}<span class="name">${gSym(n.gender)} ${shiny ? SHINY_STAR : ''}${alpha ? ALPHA_MARK : ''}${n.cos ? `${costumeTag(state.target.costume)} ` : ''}${esc(n.baby || hatchLabel(n.line, n.gender))}${n.ot ? ' <span class="tip-ot" title="Keeps your OT">OT</span>' : ''} <span class="muted small nobr">· breed ${num}</span></span></div>${ivChips(r.iv)}${tags.length ? `<div class="tags">${tags.map((x) => `<span class="tag">${x}</span>`).join('')}</div>` : ''}${isFinal ? '' : evolveNote(n.baby || dex.hatchName(n.line, n.gender), n.nat ? state.target.nature : '')}${hold ? `<span class="hold">${hold}</span>` : ''}${check ? doneRow(num) : ''}</div>`;
+  return `<div class="card ${isFinal ? 'result' : ''}"><div class="who${alpha ? ' alpha' : ''}">${n.baby ? sprite(n.baby, 2, '', shiny) : n.cos ? sprite(dex.hatchName(n.line, n.gender), 2, state.target.costume, shiny) : sprite(dex.hatchName(n.line, n.gender), 2, '', shiny)}<span class="name">${gSym(n.gender)} ${shiny ? SHINY_STAR : ''}${alpha ? ALPHA_MARK : ''}${n.cos ? `${costumeTag(state.target.costume)} ` : ''}${esc(n.baby || hatchLabel(n.line, n.gender))}${n.ot ? ' <span class="tip-ot" title="Keeps your OT">OT</span>' : ''} <span class="muted small nobr">· breed ${num}</span></span></div>${ivChips(r.iv, [], ivHi(r))}${tags.length ? `<div class="tags">${tags.map((x) => `<span class="tag">${x}</span>`).join('')}</div>` : ''}${isFinal ? '' : evolveNote(n.baby || dex.hatchName(n.line, n.gender), n.nat ? state.target.nature : '')}${hold ? `<span class="hold">${hold}</span>` : ''}${check ? doneRow(num) : ''}</div>`;
 }
 function numberBreeds(res) {
   const order = [];
@@ -3709,6 +4015,12 @@ function wasteNotes(r) {
   return out.join('');
 }
 
+// Under a breed that makes a bridge (Use cheaper plan): why the plan breeds this line at all.
+function bridgeNote(r) {
+  const n = r.node; if (!n.bridge) return '';
+  const name = esc(hatchLabel(n.line, n.gender)), groups = lineGroups(n.line);
+  return `<p class="bridge-note"><b>${name} is a bridge.</b> It's in the ${esc(groups)} egg groups, so it can father the next egg, and ${esc(eggName(n.bridge))} breeders are cheap on the GTL. The plan breeds the 31s into it from ${esc(eggName(n.bridge))} Pokémon instead of buying dearer ones.</p>`;
+}
 function renderSteps(order, final) {
   return `<ol class="steps">${order.map((r) => {
     const n = r.node;
@@ -3720,8 +4032,8 @@ function renderSteps(order, final) {
     return `<li data-breed="${r.num}"><span class="stepno">${r.num}</span><div class="stepbody">
       ${doneRow(r.num)}
       <div class="pair">${cardFor(n.a, itemFor(n, 'a'), final, lostStats(r, n.a))}<span class="x">×</span>${cardFor(n.b, itemFor(n, 'b'), final, lostStats(r, n.b))}</div>
-      <div class="outcome">Hatches ${gSym(n.gender)} <b style="color:var(--ink)">${n.cos ? `${esc(state.target.costume)} ` : ''}${esc(n.baby || hatchLabel(n.line, n.gender))}</b> with ${r.iv.some((v, i) => Planner.meets(v, state.target.ivs[i])) ? STAT_LABEL.filter((_, i) => Planner.meets(r.iv[i], state.target.ivs[i])).map((l) => `<b class="ink">${state.target.ivs[STAT_LABEL.indexOf(l)] === 0 ? '0 ' : ''}${l}</b>`).join(', ') + ' locked' : 'no locked IVs'}${n.nat ? `, ${esc(state.target.nature)}` : ''}${n.abil ? `, ${esc(abilityFor(n.baby || dex.hatchName(n.line, n.gender)))} (chance)` : ''}. ${gPick ? gPick[0].toUpperCase() + gPick.slice(1) + '. ' : ''}${usedIn} <button class="linkbtn" type="button" data-egg-odds="${r.num}">Egg odds</button></div>
-      ${wasteNotes(r)}${luck}
+      <div class="outcome">Hatches ${gSym(n.gender)} <b style="color:var(--ink)">${n.cos ? `${esc(state.target.costume)} ` : ''}${esc(n.baby || hatchLabel(n.line, n.gender))}</b> with ${hatchIVs(r)}${n.nat ? `, ${esc(state.target.nature)}` : ''}${n.abil ? `, ${esc(abilityFor(n.baby || dex.hatchName(n.line, n.gender)))} (chance)` : ''}. ${gPick ? gPick[0].toUpperCase() + gPick.slice(1) + '. ' : ''}${usedIn} <button class="linkbtn" type="button" data-egg-odds="${r.num}">Egg odds</button></div>
+      ${bridgeNote(r)}${wasteNotes(r)}${luck}
     </div></li>`;
   }).join('')}</ol>`;
 }
@@ -3752,9 +4064,10 @@ function tally(res) {
 }
 
 function showResult(out, retry) {
+  shownPlan = null;
   $('plan-status').textContent = '';
   const box = $('results');
-  if (out.error) { box.innerHTML = `<div class="notice"><strong>Can't plan this.</strong> ${esc(out.error)}</div>`; return; }
+  if (out.error) { shownPlan = null; box.innerHTML = `<div class="notice"><strong>Can't plan this.</strong> ${esc(out.error)}</div>`; return; }
   ({ out, retry } = fillBuys(out, retry));
   let res = out.result, head = '';
   if (!res) {
@@ -3776,7 +4089,7 @@ function showResult(out, retry) {
         : `a parent of the ${esc(t.species)} line with ${esc(t.ability)} (it must come from the mother side)`);
       const bred = bredMoves(), withTm = bred.filter(tmOf);
       if (bred.length && !have.some((p) => bred.every((mv) => (p.moves || []).some((x) => x.toLowerCase() === mv.toLowerCase())))) why.push(`a parent that knows ${bred.map(esc).join(', ')}${withTm.length ? ` (or tick "Teach ${esc(withTm[0])} with the TM instead" under your goal)` : ''}`);
-      if (t.nature && !hasNat) why.push(`${/^[AEIOU]/.test(t.nature) ? 'an' : 'a'} ${esc(t.nature)} parent${state.useBox && state.boxOnly ? ' in your box' : ', or allow buying one'}`);
+      if (t.nature && !hasNat) why.push(`${/^[AEIOU]/.test(t.nature) ? 'an' : 'a'} ${esc(t.nature)} parent${boxOn() && state.boxOnly ? ' in your box' : ', or allow buying one'}`);
       const ts = sp(t.species);
       // Genderless lines breed only with Ditto or their own line.
       const dittoNote = ts && ts.g === 'N' ? ` ${esc(ts.n)} is genderless, so it only breeds with Ditto or with Pokémon of its own line, and Ditto can't be bred.` : '';
@@ -3784,7 +4097,7 @@ function showResult(out, retry) {
       if (t.alpha) why.unshift('enough alpha parents (an egg is only alpha when both parents are alpha, so every parent in the plan has to be one of your alphas)');
       if (t.shiny && t.ot) why.unshift(`a shiny of the ${esc(dex.lineOf(t.species))} line you caught yourself (ticked "Caught OT") that can be the mother, or a father with a shiny ${esc(dex.lineOf(t.species))} mother or a shiny Ditto (your OT only carries to an egg of its own species)`);
       if (t.shiny) why.unshift('enough shiny parents (a shiny only breeds with another shiny, so every parent in the plan has to be one of your shinies)');
-      box.innerHTML = `<div class="notice"><strong>No plan found.</strong> ${why.length ? 'Check that you have ' + why.join('; ') + '.' : out.truncated ? '' : dittoNote ? '' : 'Check genders and egg groups: each breed needs a female and a male that share an egg group, or a Ditto.'}${dittoNote}${state.useBox && state.boxOnly ? ' "Only use Pokémon from my box" is ticked, so no plan that buys parents is offered.' : ''}${out.truncated ? (why.length ? ` The search also hit its limit${out.timedOut ? ' (this device ran out of time)' : ''}; try fewer Pokémon${deepBtn()}.` : ` The search hit its step limit${out.timedOut ? ' (this device ran out of time)' : ''} before it found one, so a plan may still exist. Try fewer Pokémon${deepBtn()}.`) : ''}</div><div class="closest" id="closest" hidden></div>`;
+      box.innerHTML = `<div class="notice"><strong>No plan found.</strong> ${why.length ? 'Check that you have ' + why.join('; ') + '.' : out.truncated ? '' : dittoNote ? '' : 'Check genders and egg groups: each breed needs a female and a male that share an egg group, or a Ditto.'}${dittoNote}${boxOn() && state.boxOnly ? ' "Only use Pokémon from my box" is ticked, so no plan that buys parents is offered.' : ''}${out.truncated ? (why.length ? ` The search also hit its limit${out.timedOut ? ' (this device ran out of time)' : ''}; try fewer Pokémon${deepBtn()}.` : ` The search hit its step limit${out.timedOut ? ' (this device ran out of time)' : ''} before it found one, so a plan may still exist. Try fewer Pokémon${deepBtn()}.`) : ''}</div><div class="closest" id="closest" hidden></div>`;
       closestChecks(planInput);
       return;
     }
@@ -3806,7 +4119,7 @@ function showResult(out, retry) {
   // "Use mostly Dittos" is on but the plan has none: say why
   if (planInput && planInput.opts && planInput.opts.ditto && !t.dittos && res.node.t === 'breed') {
     const o = planInput.opts, have = planInput.pool.some((p) => p.isDitto), canBuy = o.buy && (o.buyIV || []).length > 0;
-    head += `<p class="muted small buy-none">"Use mostly Dittos" is on, but ${have || canBuy ? 'no Ditto partner works here without more breeds (a Ditto can\'t pass on the species, egg moves, the ability or a costume, and one bought has at most the 31s you ticked)' : `there's no Ditto in your Pokémon${state.useBox ? ' or box' : ''} and no "Any nature" GTL buy is ticked, so the plan has none to use`}.</p>`;
+    head += `<p class="muted small buy-none">"Use mostly Dittos" is on, but ${have || canBuy ? 'no Ditto partner works here without more breeds (a Ditto can\'t pass on the species, egg moves, the ability or a costume, and one bought has at most the 31s you ticked)' : `there's no Ditto in your Pokémon${boxOn() ? ' or box' : ''} and no "Any nature" GTL buy is ticked, so the plan has none to use`}.</p>`;
   }
   const filledN = out.filled || (retry && !out.result && retry.filled) || 0;
   if (filledN) head += `<p class="muted small buy-none">${filledN === 1 ? 'A Pokémon' : `${filledN} Pokémon`} from your box ${filledN === 1 ? 'fills a spot' : 'fill spots'} the plan would otherwise buy. The search only looks at your best 63, so ${filledN === 1 ? 'it was' : 'they were'} added after.</p>`;
@@ -3854,7 +4167,7 @@ function showResult(out, retry) {
     ${after.length ? `<p class="small">After it hatches, ${after.join(', then ')}.${tmWarn.length ? ` <span class="warn-text">${tmWarn.join(' ')}</span>` : ''}</p>` : ''}
     ${bredMoves().length ? '<p class="small muted">Egg moves pass from either parent; check each Pokémon in the chain that carries them can learn them.</p>' : ''}
     ${res.breeds ? `<div class="tabs" role="tablist"><button class="tab" role="tab" id="tab-steps" aria-selected="${view === 'steps'}">Step by step</button><button class="tab" role="tab" id="tab-tree" aria-selected="${view === 'tree'}">Tree</button><span class="tabs-end"><button class="linkbtn" type="button" id="reset-done" hidden>Clear checkmarks</button></span></div>
-    <p class="small muted">Tick <b>Egg</b> when you leave a breed's parents at the Daycare, and <b>Hatched</b> when its egg hatches (or press Hatched on it under Eggs). Ticking one also ticks the breeds that made its parents, and "Ready to breed" shows what's next, so nothing gets bred twice.${state.useBox && state.boxSync ? ' Egg also takes its parents out of your box, and hatching the last breed puts your new Pokémon in; unticking puts them back.' : ''}</p>
+    <p class="small muted">Tick <b>Egg</b> when you leave a breed's parents at the Daycare, and <b>Hatched</b> when its egg hatches (or press Hatched on it under Eggs). Ticking one also ticks the breeds that made its parents, and "Ready to breed" shows what's next, so nothing gets bred twice.${boxOn() && state.boxSync ? ' Egg also takes its parents out of your box, and hatching the last breed puts your new Pokémon in; unticking puts them back.' : ''}</p>
     <p class="box-sync" id="box-sync-msg" role="status" ${boxSyncMsg ? '' : 'hidden'}>${boxSyncMsg}</p>
     <div class="eggs" id="eggs" hidden></div>
     <div id="view-steps" ${view === 'steps' ? '' : 'hidden'}>${renderSteps(order, final)}</div>
@@ -3867,6 +4180,8 @@ function showResult(out, retry) {
     </div>` : `${leafCard(res, '')}<div class="eggs" id="eggs" hidden></div>`}
   `;
   lastRes = res.breeds ? res : null;
+  shownPlan = res; shownFlags = { retry: !out.result, truncated: !!out.truncated, timedOut: !!out.timedOut, narrowed: !!out.narrowed };
+  partyTotal = total;
   curOrder = res.breeds ? order : [];
   syncDirButtons();
   centerTree($('tree-inline'));
@@ -3975,10 +4290,24 @@ function syncDone() {
         : `Waiting on ${eggText} to hatch`;
     });
   }
+  sinkTicked(set, eggs);
   const eggCount = curOrder.filter((r) => eggs.has(r.sig)).length;
   if ($('prog')) $('prog').textContent = `${count} / ${curOrder.length}${eggCount ? ` · ${eggCount} egg${eggCount > 1 ? 's' : ''}` : ''}`;
   if ($('reset-done')) { $('reset-done').hidden = !count && !eggCount; $('reset-done').textContent = 'Clear checkmarks'; delete $('reset-done').dataset.armed; }
   renderEggs();
+}
+// Breeds you've ticked Egg (or Hatched) go to the bottom of the step list, so what's left to do stays on top:
+// to-do breeds first, then eggs on the way, then hatched ones, each in breed order. Unticking puts it back.
+function sinkTicked(done, eggs) {
+  const rank = (li) => { const r = curOrder.find((x) => x.num === +li.dataset.breed); return !r ? 0 : done.has(r.sig) ? 2 : eggs.has(r.sig) ? 1 : 0; };
+  document.querySelectorAll('ol.steps').forEach((ol) => {
+    const lis = [...ol.children].filter((li) => li.dataset.breed);
+    const want = lis.map((li) => [rank(li), +li.dataset.breed, li]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+    if (want.every((li, i) => li === lis[i])) return;
+    const focus = document.activeElement && ol.contains(document.activeElement) ? document.activeElement : null;
+    want.forEach((li) => ol.appendChild(li));
+    if (focus && document.activeElement !== focus) focus.focus({ preventScroll: true });
+  });
 }
 // Ticking a breed (Egg or Hatched) hatches the breeds below it (their Pokémon went into it); unticking one sets the
 // breeds it fed back to not started. Unticking Hatched leaves the egg; unticking Egg takes the breed back to the start.
@@ -3996,6 +4325,7 @@ function setStage(num, stage) {
   deepCarry = true;
   save(); syncDone(); queueProgressSave();
   boxFollowDone(before, progSnap());
+  if (stage === 2 && !r.parent && !before.done.has(r.sig)) celebrate(r);
 }
 // Checkmarks also go into the loaded saved build, without touching its other settings.
 function queueProgressSave() {
@@ -4040,6 +4370,73 @@ document.addEventListener('click', (e) => {
   }
   save(); syncDone(); queueProgressSave();
   boxFollowDone(before, progSnap());
+});
+
+// ---------- the finished screen ----------
+// Hatching the last breed shows the new Pokémon hatching out of its egg, with what it was bred for and some confetti.
+var partyTotal, partyText; // var with no value: the plan can render before this line runs
+const SPARK = '<svg viewBox="0 0 10 10" aria-hidden="true"><path fill="currentColor" d="M5 0l1.2 3.8L10 5 6.2 6.2 5 10 3.8 6.2 0 5l3.8-1.2z"/></svg>';
+function celebrate(r) {
+  const d = $('party');
+  if (!d || d.open) return;
+  const m = hatchedMon(r);
+  const n31 = m.ivs.filter((v) => v === 31).length;
+  const name = m.species;
+  $('party-title').textContent = `Your ${n31 ? `${n31}×31 ` : ''}${m.nature ? `${m.nature} ` : ''}${name} hatched!`;
+  $('party-name').innerHTML = `${gSym(m.gender)} ${m.shiny ? SHINY_STAR : ''}${m.alpha ? ALPHA_MARK : ''}${m.costume ? `${costumeTag(m.costume)} ` : ''}<span>${esc(name)}</span>`;
+  $('party-ivs').innerHTML = m.ivs.map((v, i) => `<div class="party-iv${v == null ? ' no' : ''}" style="--c:var(--${STAT_KEYS[i]})"><span>${STAT_LABEL[i]}</span><b>${v == null ? '?' : v}</b></div>`).join('');
+  const tags = [m.nature, m.ability, ...m.moves].filter(Boolean);
+  $('party-tags').innerHTML = tags.map((x) => `<span class="tag">${esc(x)}</span>`).join('');
+  $('party-tags').hidden = !tags.length;
+  const breeds = curOrder.length;
+  $('party-facts').textContent = `${breeds} breed${breeds === 1 ? '' : 's'}${partyTotal ? ` · about ${money(partyTotal)} spent` : ''}`;
+  // the egg wobbles and pops, then the Pokémon jumps out and hops like it does in the box, with sparkles round it
+  const sparks = [[8, 18, 0], [84, 10, .5], [12, 74, .9], [88, 70, .3], [50, 2, 1.2], [30, 88, .7]]
+    .map(([x, y, dl]) => `<span class="party-spark" style="left:${x}%;top:${y}%;animation-delay:${1 + dl}s">${SPARK}</span>`).join('');
+  $('party-stage').innerHTML = `${EGG_ICON}<div class="party-mon">${sprite(name, 4, m.costume, m.shiny)}</div>${sparks}`;
+  const conf = $('party-confetti');
+  conf.innerHTML = Array.from({ length: 70 }, () => {
+    const c = STAT_KEYS[Math.floor(Math.random() * 6)];
+    return `<i style="--c:var(--${c});--x:${(Math.random() * 100).toFixed(1)}%;--d:${(0.9 + Math.random() * 1.2).toFixed(2)}s;--t:${(2.2 + Math.random() * 2).toFixed(2)}s;--drift:${Math.round(Math.random() * 160 - 80)}px;--r:${Math.round(Math.random() * 900 - 450)}deg"></i>`;
+  }).join('');
+  // the new Pokémon went into the box (when the plan keeps the box in step): a button to go and see it
+  const put = boxOn() && state.boxSync && box.boxes.flatMap((b) => b.slots).find((x) => x && x.from === r.sig);
+  $('party-box').hidden = !put;
+  $('party-box').dataset.showMon = put ? put.id : '';
+  const ivLine = m.ivs.map((v, i) => `${v == null ? '?' : v} ${STAT_LABEL[i]}`).join(' / ');
+  partyText = `🥚✨ Just bred a ${n31 ? `${n31}×31 ` : ''}${m.shiny ? 'shiny ' : ''}${m.alpha ? 'alpha ' : ''}${m.nature ? `${m.nature} ` : ''}${name}${m.ability ? ` (${m.ability})` : ''} in ${breeds} breed${breeds === 1 ? '' : 's'}!\n${ivLine}${m.moves.length ? `\nEgg moves: ${m.moves.join(', ')}` : ''}`;
+  d.showModal();
+  $('party-close').focus();
+}
+function closeParty() { clearTimeout(partyCopyTimer); $('party-copy').textContent = 'Copy for Discord'; $('party-copy').classList.remove('primary'); const d = $('party'); if (d.open) d.close(); $('party-confetti').innerHTML = ''; }
+$('party-close').addEventListener('click', closeParty);
+$('party').addEventListener('close', () => { $('party-confetti').innerHTML = ''; });
+$('party').addEventListener('click', (e) => {
+  if (e.target !== $('party')) return;
+  const b = $('party').getBoundingClientRect();
+  if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) closeParty();
+});
+// See it in My box: close first, then the plan's own spot-finding button handler (data-show-mon) takes over
+$('party-box').addEventListener('click', closeParty, true);
+// The message ends with a full smearguru.org link to this plan (goal, Pokémon and prices, without your checkmarks), so
+// friends can open the same plan. It always points at the real site, even when you're on localhost or inside claude.ai.
+async function partyLink() {
+  const base = /^https?:\/\//.test(SITE_URL) ? SITE_URL : 'https://smearguru.org/';
+  try {
+    const code = await makeCode([{ name: $('build-name').value.trim() || autoName(), data: { ...buildData(), done: [], eggs: [], luck: [] } }]);
+    return `${base}#b=${code}`;
+  } catch (e) { return base; }
+}
+let partyCopyTimer = 0;
+$('party-copy').addEventListener('click', async () => {
+  const b = $('party-copy'), text = `${partyText}\nPlan it yourself: ${await partyLink()}`;
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {}
+  // said on the button itself: the page's copy toast sits under this window
+  b.textContent = ok ? 'Copied to clipboard!' : "Couldn't copy here";
+  b.classList.toggle('primary', ok);
+  clearTimeout(partyCopyTimer);
+  partyCopyTimer = setTimeout(() => { b.textContent = 'Copy for Discord'; b.classList.remove('primary'); }, 2200);
 });
 
 // ---------- theme ----------
@@ -4492,7 +4889,7 @@ function addObtained(card) {
   const mon = { species: s.n, gender, ivs, nature: leaf.nat ? state.target.nature : '', ability: '', moves: [], qty: 1 };
   const label = `${gender === 'F' ? '♀ ' : gender === 'M' ? '♂ ' : ''}${s.n}`;
   // With the box in use, it goes into the box instead of the list
-  if (state.useBox) {
+  if (boxOn()) {
     const placed = boxAdd({ species: s.n, gender, ivs, nature: mon.nature, ability: '', moves: [] });
     if (!placed) { const w = form.querySelector('.ob-warn'); w.textContent = 'Your box is full. Make room in My box, or add a new box.'; w.hidden = false; return; }
     obtainNote = { boxId: placed.id, job: 0, text: `Added ${label} to ${boxWhere(placed.id)}.` };
@@ -4537,7 +4934,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------- tree layout and pop-out ----------
-let lastRes = null, zoom = 1, popOpener = null;
+let lastRes = null, shownPlan = null, shownFlags = null, zoom = 1, popOpener = null;
 function treeHtml(res) { return `<div class="tree ${state.treeDir}">${renderTreeWithHold(res, res, '')}</div>`; }
 function syncDirButtons() {
   document.querySelectorAll('[data-dir]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.dir === state.treeDir)));
@@ -4808,7 +5205,7 @@ function boxSay(msg, undo, label = 'Undo') {
 function afterBoxChange() {
   try { bcBoxChanged(); } catch (e) {} // the Build center is set up further down the page
   renderBox();
-  if (state.useBox) schedule();
+  if (boxOn()) schedule();
   renderUseBox();
 }
 const n31 = (m) => m.ivs.filter((v) => v === 31).length;
@@ -7034,6 +7431,7 @@ function renderBoxStats() {
   const { all, mons } = statsScope(), st = ivStats(mons), seg = $('box-stats-for');
   seg.hidden = box.boxes.length < 2;
   try { renderBoxWorth(); } catch (e) {} // set up just below
+  try { renderShop(); } catch (e) {} // set up just below too
   seg.querySelectorAll('[data-bs]').forEach((x) => x.setAttribute('aria-pressed', String((x.dataset.bs === 'all') === all)));
   $('box-stats-copy').disabled = !st.n;
   if (!st.n) { $('box-stats-body').innerHTML = `<p class="bs-note">${all ? 'Your boxes are empty' : 'This box is empty'}. Add Pokémon to see their IVs here.</p>`; statsPin = statsHover = null; lightStats(); return; }
@@ -7086,16 +7484,19 @@ $('box-stats-body').addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && e.target.closest('.bs-cell') && (statsPin != null || statsHover != null)) { statsPin = statsHover = null; lightStats(); }
 });
 // ---------- the header on phones ----------
+let firstVisit = false; // nothing of ours was in this browser before this page load (set below), for the tour
 // The intro is open on a phone's first visit and folded after that (the open/shut choice is remembered), and the
 // theme switch moves into the header's "About this site" row so it doesn't take a row above the tabs.
 (function phoneHead() {
   const KEY = 'pokemmo-breeding-intro', head = document.querySelector('header.top'), btn = $('intro-btn'), row = $('head-row');
   const seg = document.querySelector('.topbar .seg'), home = seg.parentElement, mq = matchMedia('(max-width: 600px)');
+  const tourBtn = $('tour-btn'), left = row.querySelector('.head-l');
   let shut = false;
-  try { const v = localStorage.getItem(KEY); shut = v === 'shut' || v === 'seen'; if (v == null) localStorage.setItem(KEY, 'seen'); } catch (e) {}
+  try { const v = localStorage.getItem(KEY); shut = v === 'shut' || v === 'seen'; if (v == null) { firstVisit = localStorage.getItem('pokemmo-breeding-v1') == null; localStorage.setItem(KEY, 'seen'); } } catch (e) {}
   const show = () => { head.classList.toggle('intro-shut', shut); btn.setAttribute('aria-expanded', String(!shut)); };
   btn.addEventListener('click', () => { shut = !shut; show(); try { localStorage.setItem(KEY, shut ? 'shut' : 'open'); } catch (e) {} });
-  const place = () => { if (mq.matches) row.appendChild(seg); else home.appendChild(seg); };
+  // the tour button goes with it, beside "About this site"
+  const place = () => { if (mq.matches) { row.appendChild(seg); left.appendChild(tourBtn); } else { home.insertBefore(tourBtn, seg); home.appendChild(seg); } };
   mq.addEventListener('change', place);
   show(); place();
 })();
@@ -7249,33 +7650,37 @@ $('bsearch').addEventListener('click', (e) => {
 });
 $('bs-ivs').addEventListener('change', () => { const v = $('bs-ivs').value; bs.chips = bs.chips.filter((c) => c[0] !== 'i'); if (v) bs.chips.push('i:' + v); bsRender(); });
 // ---------- rough Pokéyen worth of the box ----------
-// A guess, not a price check: each Pokémon gets about what a similar one sells for on the GTL. Researched 2026-11-22
-// (README "Box worth", sources there): 1x31 to 3x31 come from the planner's buy prices (natured when its nature is
-// one Builds.recommendNatures suggests for the species, Ditto prices for Ditto). 4-6x31 follow PikaMMO's GTL guide
-// (4x31 ~300k, natured 5x31 900k-1M+), the PokeMMO wiki's brace cost table (5x31 + nature ~935k to breed) and a
-// 2026 forum report of 5x31 male breeders at ~400k. Alphas are cheap (2x31 + hidden ability; forum: trash alphas
-// $5-8k), shinies are worth millions. The user can change every value (saved per browser in WORTH_KEY; the key
-// changed with the 2026-11-22 values so old guesses don't stick).
+// A guess, not a price check: each Pokémon gets about what a similar one sells for on the GTL. Recalibrated
+// 2026-12-03 from late-2026 forum posts (README "Prices are estimates"): 1x31 to 3x31 come from the planner's buy
+// prices (natured when its nature is one Builds.recommendNatures suggests for the species, Ditto prices for Ditto).
+// 5x31 breeders and 5x31 alphas sell for about one gym run (~400k, Jul-Aug 2026) and breeders sell low (Nov 2026),
+// so a plain 5x31 is ~200k and a natured one ~400k. Alphas depend on the species: a catchable (swarm) alpha is a
+// cheap 2x31 + hidden ability, event alphas are scarcer, and alphas you can't catch now (starters, Suicune,
+// Articuno, Snorlax) were listed at 8-19M (Oct 2026). Costume Garchomp 500-800k (Nov 2026). The user can change
+// every value (saved per browser in WORTH_KEY, only the ones they changed, so new defaults reach everyone else).
 const WORTH_KEY = 'pokemmo-breeding-box-worth-v2';
 const WORTH_FIELDS = [
-  ['zero', '0×31', 1000, '$'],
-  ['x4', '4×31', 150000, '$'],
-  ['x5', '5×31', 400000, '$'],
-  ['x6', '6×31', 700000, '$'],
-  ['n0', '0×31, good nature', 3000, '$'],
-  ['n4', '4×31, good nature', 300000, '$'],
-  ['n5', '5×31, good nature', 900000, '$'],
-  ['n6', '6×31, good nature', 1500000, '$'],
+  ['zero', '0×31', 500, '$'],
+  ['x4', '4×31', 60000, '$'],
+  ['x5', '5×31', 200000, '$'],
+  ['x6', '6×31', 400000, '$'],
+  ['n0', '0×31, good nature', 2000, '$'],
+  ['n4', '4×31, good nature', 120000, '$'],
+  ['n5', '5×31, good nature', 400000, '$'],
+  ['n6', '6×31, good nature', 800000, '$'],
   ['top', 'Strong species', 1.5, '×'],
   ['weak', 'Weak species', 0.6, '×'],
   ['fem', 'Female, 7:1 species', 1.5, '×'],
   ['ha', 'Hidden ability', 50, '%'],
-  ['haMin', 'Hidden ability, min', 20000, '+'],
-  ['move', 'Each egg move', 10000, '+'],
-  ['iv0', '0 Atk or 0 Spe', 10000, '+'],
+  ['haMin', 'Hidden ability, min', 10000, '+'],
+  ['move', 'Each egg move', 5000, '+'],
+  ['iv0', '0 Atk or 0 Spe', 5000, '+'],
   ['shiny', 'Shiny', 2000000, '+'],
-  ['alpha', 'Alpha', 15000, '+'],
-  ['costume', 'Costume', 250000, '+'],
+  ['alpha', 'Alpha you can catch now', 2000, '+'],
+  ['alphaEvent', 'Event alpha', 10000, '+'],
+  ['alphaLimited', 'Starter, Suicune or Articuno alpha', 15000000, '+'],
+  ['alphaOld', "Other alpha you can't catch now", 5000000, '+'],
+  ['costume', 'Costume', 400000, '+'],
 ];
 const WORTH_UNIT = { '$': '$', '×': 'times', '%': '+%', '+': '+$' };
 let worthSet = {};
@@ -7294,6 +7699,12 @@ function lineBest(name) {
   }
   return lineBestCache.get(dex.lineOf(name)) || 0;
 }
+// Which "Alpha" worth applies: by the catch data's alpha lists (src/catch.js); a species on none of them was an
+// older prize (alpha Snorlax) or a list we don't know about.
+function alphaWorthKey(name) {
+  const k = Catch.alphaKind(CATCH_DATA, name) || (dex.lineOf(name) && Catch.alphaKind(CATCH_DATA, dex.lineOf(name)));
+  return k === 'swarm' ? 'alpha' : k === 'event' ? 'alphaEvent' : k === 'limited' ? 'alphaLimited' : 'alphaOld';
+}
 function monWorth(m) {
   const s = sp(m.species), k = n31(m), ditto = !!s && s.n === 'Ditto', P = state.prices || {};
   const good = !ditto && !!s && !!m.nature && Builds.recommendNatures(dex, s.n).includes(m.nature);
@@ -7305,12 +7716,13 @@ function monWorth(m) {
   if (k >= 4 && s && !ditto) { const b = lineBest(s.n); if (b >= 580) v *= worthOf('top'); else if (b && b < 450) v *= worthOf('weak'); }
   // females of mostly-male lines (starters, Eevee) are the ones that pass the species on, and are scarce
   if (k && s && m.gender === 'F' && s.g >= 0.875) v *= worthOf('fem');
-  if (hasHA(m)) v = Math.max(v * (1 + worthOf('ha') / 100), v + worthOf('haMin'));
+  // every alpha has its hidden ability, so it isn't extra on one
+  if (hasHA(m) && !m.alpha) v = Math.max(v * (1 + worthOf('ha') / 100), v + worthOf('haMin'));
   v += (m.moves || []).length * worthOf('move');
   // a 0 Spe (Trick Room) or 0 Atk (special attackers) parent is wanted for competitive builds
   if (m.ivs[1] === 0 || m.ivs[5] === 0) v += worthOf('iv0');
   if (m.shiny) v += worthOf('shiny');
-  if (m.alpha) v += worthOf('alpha');
+  if (m.alpha) v += worthOf(alphaWorthKey(m.species));
   if (costumeOf(m)) v += worthOf('costume');
   return v;
 }
@@ -7328,7 +7740,7 @@ function renderBoxWorth() {
   const w = boxWorth(mons);
   body.innerHTML = `<p class="bs-avg">Rough worth <b>~${roughMoney(w.total)}</b><span class="tag">estimate</span> <span class="muted">· ${all ? 'all boxes' : 'this box'}</span></p>`
     + `<p class="bw-top">Worth the most: ${w.top.map((x) => `<b>${esc(worthLabel(x.m))}</b> ~${roughMoney(x.v)}`).join(', ')}</p>`
-    + '<p class="bs-note">A ballpark from GTL prices, not what anyone will pay. Prices move, and popular species sell for more.</p>';
+    + '<p class="price-est"><b>Estimates, not live GTL prices.</b> They come from players\' posts in late 2026, and prices move. Before you sell or buy, search the GTL for the same species and IVs; you can type the prices you see under "How this is counted".</p>';
 }
 $('bw-set').innerHTML = WORTH_FIELDS.map(([k, label, , unit]) => `<label class="f">${label} (${WORTH_UNIT[unit]})<input type="number" min="0" step="${unit === '×' ? '0.1' : unit === '%' ? '5' : '1000'}" data-bw="${k}" value="${worthOf(k)}"></label>`).join('');
 $('bw-set').addEventListener('input', (e) => {
@@ -7346,6 +7758,127 @@ $('bw-reset').addEventListener('click', () => {
   renderBoxWorth();
 });
 renderBoxWorth();
+
+// ---------- GTL shopping list ("Find buys for my boxes", src/shop.js) ----------
+// Scans every box that may breed (the Build center's Pokémon: no eggs, shinies or benched ones) for egg group,
+// gender and 31 gaps and lists cheap buys, mostly alphas, to fill them. Once scanned it stays open and follows
+// box changes. Prefs: localStorage SHOP_KEY { on, alpha } (alpha = the price of an alpha with two 31s).
+const SHOP_KEY = 'pokemmo-breeding-box-shop';
+// A caught alpha (2x31 + hidden ability) of a cheap group: trash alphas $5-8k, and "alphas set the floor price for
+// 2x31s" (forum, 2025-2026). 8k before 2026-12-03; a saved 8000 is that old default and moves to this.
+const SHOP_ALPHA = 6000;
+const shop = { on: false, alpha: SHOP_ALPHA, last: null };
+try { const o = JSON.parse(localStorage.getItem(SHOP_KEY) || '{}'); if (o && typeof o === 'object') { shop.on = o.on === true; if (Number.isFinite(o.alpha) && o.alpha >= 0 && o.alpha !== 8000) shop.alpha = o.alpha; } } catch (e) {}
+const shopSave = () => { try { localStorage.setItem(SHOP_KEY, JSON.stringify({ on: shop.on, alpha: shop.alpha })); } catch (e) {} };
+const G_SIGN = { M: '♂', F: '♀', N: '' };
+const statPill = (i) => `<span class="gs-st s-${STAT_KEYS[i]}">31 ${STAT_LABEL[i]}</span>`;
+const nameList = (a, n = 4) => (a.length > n ? `${a.slice(0, n).join(', ')} and ${a.length - n} more` : a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a.join(''));
+function shopScan() {
+  const P = state.prices || {};
+  return Shop.scan(dex, bcMons(), { alphas: CATCH_DATA.alphas, market: marketOf(P), prices: { alpha: shop.alpha, ditto: Number(P.buyDitto) || PRICE_DEFAULT.buyDitto, plain2: Number(P.buy2) || PRICE_DEFAULT.buy2 } });
+}
+// Picks of the same species and gender become one card with a line per Pokémon to buy.
+function shopCards(r) {
+  const cards = [];
+  for (const p of r.picks) {
+    const key = `${p.type}|${p.species}|${p.gender}`;
+    let c = cards.find((x) => x.key === key);
+    if (!c) { c = { key, ...p, buys: [], groups: [], startGroups: [], mothers: [], genderless: [], helps: [], cost: 0 }; cards.push(c); }
+    c.buys.push(p);
+    c.cost += p.cost;
+    for (const k of ['groups', 'startGroups', 'mothers', 'genderless', 'helps']) for (const x of p[k]) if (!c[k].includes(x)) c[k].push(x);
+  }
+  return cards;
+}
+function shopTitle(c) {
+  const what = c.ditto ? 'Ditto' : `${c.species}${G_SIGN[c.gender] ? ` ${G_SIGN[c.gender]}` : ''}`;
+  return `${c.type === 'alpha' ? 'Alpha ' : c.count === 2 ? '2×31 ' : '1×31 '}${what}`;
+}
+function shopWhy(c) {
+  const out = [];
+  if (c.groups.length) {
+    const used = c.groups.filter((g) => !c.startGroups.includes(g));
+    if (used.length) out.push(`Your ${nameList(used.map(eggName))} ${used.length > 1 ? 'groups have' : 'group has'} no male with ${c.buys.length > 1 || c.buys[0].stats.length > 1 ? 'these 31s' : 'this 31'}${c.helps.length ? `, so he can father <b>${esc(nameList(c.helps))}</b>` : ''}.`);
+    const all = c.lineGroups || [];
+    if (all.length > 1 && !c.ditto) {
+      const mf = marketOf(state.prices).groups, cheap = all.slice().sort((a, b) => (mf[a] ?? 1) - (mf[b] ?? 1))[0];
+      out.push(`${esc(c.species)} is ${all.map(eggName).join(' and ')}${used.length && !used.includes(cheap) ? `, so he sells at ${eggName(cheap)} prices and carries 31s into ${nameList(used.map(eggName))}` : ''}.`);
+    }
+    if (c.startGroups.length) out.push(`${nameList(c.startGroups.map(eggName))} ${c.startGroups.length > 1 ? 'are' : 'is'} cheap and links to many other groups, so a male there is worth having before you breed in it.`);
+  }
+  if (c.mothers.length) out.push(`${c.ditto ? 'A Ditto is the mother' : 'She is the mother'} for <b>${esc(nameList(c.mothers))}</b>, which you only have as ${c.mothers.length > 1 ? 'males' : 'a male'} or ${c.mothers.length > 1 ? 'are' : 'is'} male-only.`);
+  if (c.genderless.length) out.push(`Genderless <b>${esc(nameList(c.genderless))}</b> only ${c.genderless.length > 1 ? 'breed' : 'breeds'} with Ditto or ${c.genderless.length > 1 ? 'their' : 'its'} own line, and none of yours has ${c.buys.length > 1 ? 'these 31s' : 'this 31'}.`);
+  if (c.type === 'alpha') {
+    const s = sp(c.species);
+    out.push(`Alphas have two 31s${s && s.h ? ` and their hidden ability (${esc(abil(s.h))})` : ''}: pick one whose 31s are the ones above.${c.alphaKind === 'event' ? ' It is an event alpha, so there are fewer on the GTL.' : ''}`);
+  }
+  return out.join(' ');
+}
+function shopGet(p) {
+  if (!p.stats.length) return '<span class="gs-st">any 31</span>';
+  return p.stats.map(statPill).join(' + ') + (p.count > p.stats.length ? ' <span class="muted">+ any 31</span>' : '');
+}
+function renderShop() {
+  const body = $('shop-body'), btn = $('shop-scan');
+  body.hidden = !shop.on;
+  $('shop-intro').hidden = shop.on;
+  btn.textContent = shop.on ? 'Hide' : 'Find buys for my boxes';
+  btn.classList.toggle('primary', !shop.on);
+  btn.setAttribute('aria-expanded', String(shop.on));
+  $('shop-copy').hidden = true;
+  if (!shop.on) return;
+  let r;
+  try { r = shopScan(); } catch (e) { body.innerHTML = '<p class="bs-note">Something went wrong scanning your boxes.</p>'; return; }
+  shop.last = r;
+  const cards = shopCards(r);
+  $('shop-copy').hidden = !cards.length;
+  let h = '';
+  if (r.empty) h += '<p class="bs-note">Your boxes are empty, so these are a cheap start: males of well connected, cheap egg groups.</p>';
+  if (!cards.length) h += '<p class="gs-sum">Nothing to buy: every group you breed in has a male with each 31, and every line has a mother.</p>';
+  else {
+    h += `<p class="gs-sum">${cards.reduce((t, c) => t + c.buys.length, 0)} to buy, about <b>${roughMoney(r.total)}</b> <span class="muted">· all your boxes</span></p>`;
+    h += '<p class="price-est"><b>Prices are estimates.</b> Search the GTL for each one before you buy; set the alpha price under "How this works" and the others in Prices and options to match what you see.</p>';
+    h += '<ol class="gs-list">' + cards.map((c) => `<li class="gs-item${c.type === 'alpha' ? ' alpha' : ''}">`
+      + `<span class="gs-pic">${sprite(c.ditto ? 'Ditto' : dex.hatchName(c.species, c.gender === 'F' ? 'F' : 'M'), 1.2)}</span>`
+      + '<div class="gs-main">' + `<span class="gs-name">${c.type === 'alpha' ? ALPHA_MARK : ''}${esc(shopTitle(c))}${c.buys.length > 1 ? ` ×${c.buys.length}` : ''}${c.lineGroups.length ? `<span class="gs-grp">${c.lineGroups.map(eggName).join(' / ')}</span>` : ''}<span class="gs-cost">~${roughMoney(c.cost)}</span></span>`
+      + c.buys.map((p) => `<span class="gs-get">${c.buys.length > 1 ? '<span class="muted">One with</span> ' : '<span class="muted">With</span> '}${shopGet(p)}</span>`).join('')
+      + `<span class="gs-why">${shopWhy(c)}</span></div></li>`).join('') + '</ol>';
+    if (r.left) h += `<p class="bs-note">${r.left} smaller gap${r.left === 1 ? ' is' : 's are'} left after these. Buy these, add them to your box and scan again.</p>`;
+  }
+  // the coverage table: males with a 31 in each stat per egg group (red = none, + = a buy above fills it)
+  if (r.table.length || r.ditto.n) {
+    const row = (name, lines, males, adds, other) => `<tr><td>${name}</td><td class="gs-lines-col gs-lines">${lines}</td>${males.map((c, i) => `<td class="${adds[i] ? 'add' : c ? '' : 'gap'}">${adds[i] && !c ? '' : adds[i] ? `${c} ` : c}</td>`).join('')}<td>${other}</td></tr>`;
+    h += '<div class="gs-tbl-wrap"><table class="gs-tbl"><caption class="bs-note" style="text-align:left;caption-side:top;padding-bottom:4px">Males with a 31 in each stat, by egg group (Dittos for Ditto). Red has none; + is filled by a buy above.</caption>'
+      + `<thead><tr><th scope="col">Egg group</th><th scope="col" class="gs-lines-col">Your lines</th>${STAT_LABEL.map((l) => `<th scope="col">${l}</th>`).join('')}<th scope="col" title="Males and females of this group in your boxes">♂ / ♀</th></tr></thead><tbody>`
+      + r.table.map((t) => row(esc(eggName(t.group)), t.lines.length ? esc(nameList(t.lines, 3)) : '<i>none yet</i>', t.males, t.adds, `${t.maleN} / ${t.femaleN}`)).join('')
+      + row('Ditto', '', r.ditto.stats, r.ditto.adds, r.ditto.n) + '</tbody></table></div>';
+  }
+  h += '<p class="bs-note">For buys aimed at one build, tick "Allow buying from the GTL" in the <button class="linkbtn" type="button" id="shop-bc">Build center</button>.</p>';
+  body.innerHTML = h;
+}
+function shopText() {
+  const r = shop.last || shopScan(), cards = shopCards(r);
+  const lines = ['GTL shopping list for my boxes'];
+  for (const c of cards) for (const p of c.buys) lines.push(`- ${shopTitle(c)} with ${p.stats.length ? p.stats.map((i) => `31 ${STAT_LABEL[i]}`).join(' + ') : 'any 31'}, ~${roughMoney(p.cost)}`);
+  lines.push(`About ${roughMoney(r.total)} in all (estimates, check the GTL)`, 'Made with smearguru.org');
+  return lines.join('\n');
+}
+$('shop-alpha').value = shop.alpha;
+$('shop-alpha').addEventListener('input', (e) => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v >= 0) { shop.alpha = v; shopSave(); renderShop(); } });
+$('shop-scan').addEventListener('click', () => { shop.on = !shop.on; shopSave(); renderShop(); if (shop.on) $('shop-body').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+$('shop-copy').addEventListener('click', async () => {
+  const text = shopText(), out = $('box-stats-out');
+  let copied = false;
+  try { await navigator.clipboard.writeText(text); copied = true; } catch (e) { out.value = text; out.hidden = false; out.focus(); out.select(); try { copied = document.execCommand('copy'); } catch (e2) {} }
+  boxSay(copied ? 'Copied the shopping list as text.' : 'Here is the shopping list as text. Select it and copy it.');
+});
+$('shop-body').addEventListener('click', (e) => {
+  if (e.target.id !== 'shop-bc') return;
+  setView('builds');
+  const t = $('bc-gtl');
+  if (t && !t.checked) t.click();
+});
+renderShop();
 function statsText() {
   const { all, mons, name } = statsScope(), st = ivStats(mons);
   const lines = [all ? `All my boxes: ${pkmn(st.n)} in ${box.boxes.length} boxes` : `${name}: ${pkmn(st.n)}`,
@@ -7451,18 +7984,23 @@ function renderUseBox() {
   renderShinyGoal();
   renderAlphaGoal();
   renderCostumeGoal();
-  $('use-box-on').checked = state.useBox;
+  $('use-box-on').checked = boxOn();
   $('box-sync-on').checked = state.boxSync;
   $('use-box-label').textContent = n ? `Use the ${n} Pokémon in my box` : 'Use the Pokémon in my box (it is empty)';
-  $('box-sync-wrap').hidden = !state.useBox;
-  $('box-only-wrap').hidden = !state.useBox;
+  $('box-sync-wrap').hidden = !boxOn();
+  $('box-only-wrap').hidden = !boxOn();
   $('box-only-on').checked = !!state.boxOnly;
   const note = $('use-box-note');
-  note.hidden = !state.useBox;
-  note.innerHTML = !state.useBox ? '' : !n ? 'Add Pokémon under <button class="linkbtn" type="button" data-view="box">My box</button> first.'
+  note.hidden = !boxOn() && !state.shared;
+  note.innerHTML = state.shared ? 'Your box is left out while you look at a plan from a link, so the plan stays the one that was shared. Tick this to plan the goal with your box instead.'
+    : !state.useBox ? '' : !n ? 'Add Pokémon under <button class="linkbtn" type="button" data-view="box">My box</button> first.'
     : `${boxUse.used ? `The planner can use ${boxUse.used} of them${boxUse.left ? `; ${boxUse.left} more could help but it takes 63 Pokémon at most, so it uses the best ones` : ''}.` : 'None of them can help with this goal yet.'} ${state.boxOnly ? 'Only these are used: nothing is bought, and the Pokémon below are left out.' : 'The Pokémon below are used too.'} <button class="linkbtn" type="button" data-view="box">Open my box</button>`;
 }
-$('use-box-on').addEventListener('change', (e) => { state.useBox = e.target.checked; renderUseBox(); renderMons(); changed(); });
+$('use-box-on').addEventListener('change', (e) => {
+  // ticking it on a shared plan: back to your own Pokémon (rows and box), as "Plan it with my Pokémon" does
+  if (state.shared) { state.useBox = true; return planMine(); }
+  state.useBox = e.target.checked; renderUseBox(); renderMons(); changed();
+});
 $('box-sync-on').addEventListener('change', (e) => { state.boxSync = e.target.checked; save(); schedule(); });
 $('box-only-on').addEventListener('change', (e) => { state.boxOnly = e.target.checked; renderUseBox(); changed(); });
 // What hatches from a breed, as a box Pokémon: the guaranteed IVs, and the nature, ability and moves it was bred for.
@@ -7475,7 +8013,7 @@ const monLabel = (m) => `${m.gender === 'F' ? '♀ ' : m.gender === 'M' ? '♂ '
 // Ticking breeds takes their parents out of the box (kept aside so unticking puts them back), and the
 // last breed puts the finished Pokémon in.
 function boxFollowDone(before, after) {
-  if (!state.useBox || !state.boxSync) return;
+  if (!boxOn() || !state.boxSync) return;
   const took = [], back = [], touched = new Set();
   let put = null, full = false, gone = 0;
   // before and after are progSnap()s: a breed's parents leave the box when it's started (Egg), and the last
@@ -8162,7 +8700,7 @@ function bcOpen(key, next, gtl) {
   // the ability picked on the card, else the one the role is about (Huge Power) when a Pokémon in the boxes has it
   const abil = !next && s.abil ? s.abil : bcHasAbility(s) ? s.ability : '', move = next ? '' : s.move;
   const wasUseBox = state.useBox, wasBuys = normalizeBuys(state.buys);
-  state.useBox = true;
+  state.useBox = true; state.shared = null;
   // a plan that buys, or the GTL version: every row of the buy grid ticked, as in the card's check
   if (gtl || (!next && s.bought)) { const z = bcSizes(); state.buys = { p: [1, 2, 3].map((k) => z.includes(k)), n: [1, 2, 3].map((k) => z.includes(k)) }; }
   // The ability the build is about goes into the goal when a Pokémon in the boxes can pass it on.
@@ -8223,7 +8761,7 @@ $('bc-out').addEventListener('click', (e) => {
 // A competitive set from a card: its goal, planned from the box (the Pokémon list is left out, as with Open in planner).
 function bcOpenComp(p) {
   const wasUseBox = state.useBox;
-  state.useBox = true;
+  state.useBox = true; state.shared = null;
   applyComp(p, [], `Loaded ${compLabel(p)}${p.verified ? '' : ' (unverified)'} from the Build center. The plan uses the Pokémon in your box.`);
   const undo = undoFn;
   undoFn = undo && (() => { state.useBox = wasUseBox; undo(); renderUseBox(); renderMons(); });
@@ -8354,9 +8892,9 @@ function restoreSetup(prev, msg) {
   syncBuildUi();
   say(msg);
 }
-function applyData(d, buildId) {
+function applyData(d, buildId, shared = null) {
   closeCombo();
-  Object.assign(state, {
+  Object.assign(state, { shared,
     target: { ...d.target, ivs: d.target.ivs.slice(), moves: d.target.moves.slice() },
     mons: d.mons.map((m) => ({ id: uid++, ...m, ivs: m.ivs.slice(), moves: m.moves.slice() })),
     prices: { ...d.prices }, extras: d.extras.slice(), mode: d.mode, buys: normalizeBuys(d.buys), exact: needsExact(d.target, d.mons), done: d.done.slice(), eggs: (d.eggs || []).slice(), luck: cleanLuck(d.luck), buildId,
@@ -8694,6 +9232,12 @@ async function showCode(builds, what) {
   say((copied ? `Copied the code for ${what}. Paste it under "Import a build code" (the Import code button by the Breeding plan heading) on the other device or site.` : `Here's the code for ${what}. Select it and copy it.`) + long);
 }
 async function importCode() {
+  const pl = /#p=([A-Za-z0-9+/_.=-]+)((?:&[a-z]=[A-Za-z0-9+/_.=-]*)*)/.exec($('code-in').value);
+  if (pl) {
+    $('code-in').value = '';
+    const part = (k) => ((pl[2] || '').split('&').find((x) => x.startsWith(k + '=')) || '').slice(k.length + 1);
+    return openPlanLink(pl[1], part('o'), part('t'));
+  }
   if (hasAllCode($('code-in').value)) { const t = $('code-in').value; $('code-in').value = ''; return loadAllCode(t); }
   let builds;
   try { builds = await readCode($('code-in').value); } catch (e) { return say(e.message); }
@@ -8734,9 +9278,14 @@ $('code-in').addEventListener('paste', () => setTimeout(() => { if (/PMB[A]?[12]
 // how many Pokémon it holds and adds them only when you say so. Either way the code then leaves the address,
 // so reloading the page doesn't open it again.
 async function openLink(h) {
-  const m = /^([bxa])=(.+)$/.exec(h || '');
+  const m = /^([bxap])=(.+)$/.exec(h || '');
   if (!m) return false;
   const code = m[2].replace(/ /g, '+'); // some apps turn a + into a space
+  if (m[1] === 'p') {
+    const [c, ...more] = code.split('&'), part = (k) => (more.find((x) => x.startsWith(k + '=')) || '').slice(k.length + 1);
+    await openPlanLink(c, part('o'), part('t'));
+    return true;
+  }
   if (m[1] === 'a') {
     // all your data: the page shows behind the question
     setView(pageView, false, 'replace');
@@ -8752,7 +9301,9 @@ async function openLink(h) {
       applyData(builds[0].data, null);
       $('build-name').value = builds[0].name || autoName(builds[0].data); nameFilled = true;
       syncBuildUi();
-      say(`Opened “${$('build-name').value}” from the link. Press Save to keep it.`, () => restoreSetup(prev, 'Back to your previous setup.'));
+      // an older link (or Copy link with no plan on screen) holds the goal but no plan: the plan is made from your own Pokémon
+      const own = builds[0].data.mons.length ? '' : ' This link holds the goal but not a plan, so the plan is made from your own Pokémon. Ask for a new link: Copy link by the Breeding plan heading now sends the plan itself.';
+      say(`Opened “${$('build-name').value}” from the link.${own} Press Save to keep it.`, () => restoreSetup(prev, 'Back to your previous setup.'));
     } else { $('code-in').value = code; await importCode(); }
     $('build-msg').scrollIntoView({ block: 'nearest' });
   } else {
@@ -8767,6 +9318,171 @@ async function openLink(h) {
   }
   return true;
 }
+// Plan links (#p=): a build code whose rows are the Pokémon the plan on screen uses (from your box, your rows and
+// what you hatched), so whoever opens it gets the same plan without having those Pokémon. Options that change the
+// plan but aren't in a build code follow the code: &o= with d ("Use mostly Dittos"), v ("Protect my valuable
+// Pokémon"), c ("Use cheaper plan") and l<N> (how deep the search went). A plain #b= link (no plan on screen, or older links) still opens
+// the setup with the viewer's own Pokémon.
+function planParents(tree) {
+  const rows = [], at = new Map(), key = (m) => JSON.stringify(m);
+  (function walk(r) {
+    const n = r.node;
+    if (n.t === 'breed') { walk(n.a); walk(n.b); return; }
+    if (n.t !== 'own' || !n.p || !n.p.src) return;
+    const p = n.p.src;
+    const m = { species: p.species, gender: p.isDitto ? 'N' : p.gender, ivs: p.ivs.slice(), nature: p.nature || '', ability: p.ability || '', moves: (p.moves || []).slice(),
+      shiny: !!p.shiny, ot: !!p.ot, alpha: !!p.alpha, costume: p.costume || '' };
+    const k = key(m);
+    let i = rows.findIndex((x) => x.k === k);
+    if (i >= 0) rows[i].m.qty++; else { i = rows.length; rows.push({ k, m: { ...m, qty: 1 } }); }
+    at.set(r, i);
+  })(tree);
+  return { rows: rows.map((x) => x.m), at };
+}
+// The plan itself (&t= in a plan link), so the one who opens it sees this very plan, not a new search (a search with
+// fewer Pokémon can come out different). Each breed is written in a few bits: its line, gender and pairing, the
+// braces and who holds the Everstone or incense, what it passes on, and its step cost when that isn't the usual
+// one. Its parents follow (mother side first): a breed, a row of the link's build, or one to buy. The totals,
+// the IVs and what each parent's spot needs are worked out again from those, as the planner does.
+const PLAN_G = ['A', 'F', 'M', 'N'], PLAN_PAIR = ['mf', 'gl', 'ditto'], PLAN_SIDE = [null, 'A', 'B'];
+const planStepCost = (n, P) => ((n.bA >= 0 ? 1 : 0) + (n.bB >= 0 ? 1 : 0)) * P.brace + (n.nat ? P.everstone : 0) + (n.inc ? Planner.incensePrice(n.incense, P.incense) : 0) + n.gCost;
+function packPlan(tree, at, flags, P) {
+  const top = tree.node, need = top.t !== 'breed' ? 0 : top.slotA.need | top.slotB.need | (top.bA >= 0 ? 1 << top.bA : 0) | (top.bB >= 0 ? 1 << top.bB : 0);
+  return packBits((w) => {
+    w.num(1); // version
+    ['retry', 'truncated', 'timedOut', 'narrowed'].forEach((k) => w.bit(flags[k]));
+    w.put(need, 6);
+    (function put(r) {
+      const n = r.node;
+      if (n.t === 'own') { w.put(0, 2); w.num(at.get(r)); return; }
+      if (n.t === 'buy') {
+        w.put(1, 2); w.word(n.line); w.put(PLAN_G.indexOf(n.gender), 2);
+        w.put(n.stats.reduce((m, k) => m | (1 << k), 0), 6); w.put(n.count, 2);
+        w.bit(n.nat); w.bit(n.ditto); w.bit(n.kind === 'C'); w.num(r.cost);
+        return;
+      }
+      w.put(2, 2); w.word(n.line); w.put(PLAN_G.indexOf(n.gender), 2); w.put(PLAN_PAIR.indexOf(n.pairing), 2);
+      w.put(n.bA + 1, 3); w.put(n.bB + 1, 3); w.put(PLAN_SIDE.indexOf(n.holder), 2); w.put(PLAN_SIDE.indexOf(n.inc), 2);
+      ['nat', 'abil', 'mv', 'cos', 'ot'].forEach((k) => w.bit(n[k]));
+      w.bit(n.slotA.extra); w.bit(n.slotB.extra); w.bit(n.slotB.kind === 'C');
+      w.num(n.gCost);
+      if (n.inc) { w.word(n.incense); w.word(n.baby); }
+      const usual = n.stepCost === planStepCost(n, P);
+      w.bit(usual); if (!usual) w.num(n.stepCost);
+      put(n.a); put(n.b);
+    })(tree);
+  });
+}
+// leaf(k): the plan leaf for row k of the build. Throws on anything that doesn't fit.
+function unpackPlan(bytes, leaf, t, P) {
+  const r = bitReader(bytes);
+  if (r.num(10) !== 1) throw new Error('version');
+  const flags = {};
+  ['retry', 'truncated', 'timedOut', 'narrowed'].forEach((k) => { flags[k] = !!r.bit(); });
+  const AC = t.abilityHidden ? P.haChance : P.abilityChance;
+  const pick = (list, k) => { if (k >= list.length) throw new Error('bad'); return list[k]; };
+  let count = 0;
+  const tree = (function get(need) {
+    if (++count > 2000) throw new Error('big');
+    const kind = r.get(2);
+    if (kind === 0) { const x = leaf(r.num(63)); return { ...x, value: x.node.p.iv.filter((v) => v >= 31).length + (x.node.p.natured ? 1 : 0) }; }
+    if (kind === 1) {
+      const line = r.word(), gender = pick(PLAN_G, r.get(2)), mask = r.get(6), count = r.get(2), nat = !!r.bit(), ditto = !!r.bit(), kindC = r.bit(), cost = r.num();
+      const stats = Planner.bitsOf(mask), iv = [0, 0, 0, 0, 0, 0];
+      for (const k of stats) iv[k] = t.ivs[k];
+      return { breeds: 0, cost, value: 0, chance: 1, iv, bought: 1, node: { t: 'buy', line, gender, stat: stats[0], stats, count, nat, ditto, kind: kindC ? 'C' : 'L' } };
+    }
+    if (kind !== 2) throw new Error('bad');
+    const line = r.word(), gender = pick(PLAN_G, r.get(2)), pairing = pick(PLAN_PAIR, r.get(2)), bA = r.get(3) - 1, bB = r.get(3) - 1;
+    const holder = pick(PLAN_SIDE, r.get(2)), inc = pick(PLAN_SIDE, r.get(2));
+    const [nat, abil, mv, cos, ot] = [0, 0, 0, 0, 0].map(() => !!r.bit()), exA = !!r.bit(), exB = !!r.bit(), kindC = r.bit();
+    const gCost = r.num(), incense = inc ? r.word() : null, baby = inc ? r.word() : null;
+    if (bA > 5 || bB > 5) throw new Error('bad');
+    const node = { t: 'breed', line, gender, pairing, a: null, b: null, bA, bB, holder, stepCost: 0, gCost, nat, abil, mv, cos, ot, slotA: null, slotB: null, inc, incense, baby };
+    node.stepCost = r.bit() ? planStepCost(node, P) : r.num();
+    const needA = need & ~(bB >= 0 ? 1 << bB : 0), needB = need & ~(bA >= 0 ? 1 << bA : 0);
+    node.slotA = { need: needA, kind: 'L', gender: pairing === 'mf' ? 'F' : 'A', extra: exA };
+    node.slotB = pairing === 'ditto' ? { need: needB, kind: 'L', gender: 'N', ditto: true, extra: exB } : { need: needB, kind: kindC ? 'C' : 'L', gender: pairing === 'mf' ? 'M' : 'A', extra: exB };
+    const a = get(needA), b = get(needB), iv = [];
+    node.a = a; node.b = b;
+    for (let s = 0; s < 6; s++) iv.push(s === bA ? a.iv[s] : s === bB ? b.iv[s] : Math.min(a.iv[s], b.iv[s]));
+    return { breeds: a.breeds + b.breeds + 1, cost: a.cost + b.cost + node.stepCost, worth: (a.worth || 0) + (b.worth || 0), value: a.value + b.value,
+      nd: (a.nd || 0) + (b.nd || 0) + (pairing === 'ditto' ? 0 : 1), chance: a.chance * (b.chance == null ? 1 : b.chance) * (abil ? AC : 1), iv, node };
+  })(r.get(6));
+  return { tree, flags };
+}
+// What has to come out the same for the plan to be the same (a check before a link carries the plan).
+function planShape(r) {
+  const n = r.node, round = (x) => Math.round(x * 1e9) / 1e9;
+  const head = [r.breeds, r.cost, round(r.chance == null ? 1 : r.chance), r.iv];
+  if (n.t === 'own') return [...head, 'own', monData(n.p.src)];
+  if (n.t !== 'breed') return [...head, JSON.stringify(n)];
+  const { a, b, ...rest } = n;
+  return [...head, JSON.stringify(rest), planShape(a), planShape(b)];
+}
+// plan bits as text: plain base64, or z and the deflated bytes when that's shorter
+async function planBits(bytes) {
+  let t = toB64(bytes);
+  if (window.CompressionStream) try { const z = 'z' + toB64(await pipe(bytes, new CompressionStream('deflate-raw'))); if (z.length < t.length) t = z; } catch (e) {}
+  return t;
+}
+async function readPlanBits(t) {
+  const bytes = fromB64(t.replace(/^z/, ''));
+  return t[0] === 'z' ? pipe(bytes, new DecompressionStream('deflate-raw')) : bytes;
+}
+async function planLink() {
+  const name = $('build-name').value.trim() || autoName(), data = buildData();
+  if (!shownPlan) return { link: shareLink('b', await makeCode([{ name, data }])), plan: false };
+  const { rows, at } = planParents(shownPlan);
+  const code = await makeCode([{ name, data: { ...data, mons: rows } }]);
+  const o = `${state.ditto ? 'd' : ''}${state.protect ? 'v' : ''}${state.cheaper ? 'c' : ''}${deep.level ? 'l' + deep.level : ''}`;
+  // the plan's own bits, when they read back as this plan (without them the link still works: it plans again from the rows)
+  let t = '';
+  try {
+    const input = planInput || buildInput(), bytes = packPlan(shownPlan, at, shownFlags || {}, input.prices);
+    const srcs = rows.map((m, i) => ({ ...m, isDitto: m.species === 'Ditto', row: i + 1 }));
+    const back = unpackPlan(bytes, (k) => spotLeaf(srcs[k] || null, k, input.target), input.target, input.prices);
+    if (JSON.stringify(planShape(back.tree)) === JSON.stringify(planShape(shownPlan))) t = await planBits(bytes);
+  } catch (e) {}
+  return { link: shareLink('p', code) + (t ? '&t=' + t : '') + (o ? '&o=' + o : ''), plan: true };
+}
+// "Plan it with my Pokémon instead": the same goal, prices and options with your own rows (and your box, when you use it)
+function planMine() {
+  const sh = state.shared; if (!sh) return;
+  const prev = { data: buildData(), buildId: state.buildId, name: $('build-name').value }, opts = { ditto: state.ditto, protect: state.protect, cheaper: state.cheaper };
+  applyData({ ...buildData(), mons: sh.mine }, state.buildId);
+  renderUseBox();
+  say(`Planning “${$('build-name').value || autoName()}” with your own Pokémon now.`, () => { restoreSetup(prev, 'Back to the plan from the link.'); Object.assign(state, opts, { shared: sh }); renderAll(); renderUseBox(); save(); });
+}
+document.addEventListener('click', (e) => { if (e.target.closest('#shared-mine')) planMine(); });
+async function openPlanLink(code, o, t = '') {
+  setView('planner', false, 'replace');
+  let builds;
+  try { builds = await readCode(code); } catch (e) { say(`That link's plan didn't work. ${e.message}`); return; }
+  if (builds.length !== 1) { $('code-in').value = code; return importCode(); }
+  const b = builds[0], name = b.name || autoName(b.data);
+  // read before the setup changes, so the plan is in place before the planner runs
+  const planBytes = t ? await readPlanBits(t).catch(() => null) : null;
+  const prev = { data: buildData(), buildId: state.buildId, name: $('build-name').value }, was = { ditto: state.ditto, protect: state.protect, cheaper: state.cheaper, shared: state.shared };
+  // a second plan link keeps the rows you had before the first one
+  const mine = state.shared ? state.shared.mine : prev.data.mons;
+  state.ditto = /d/.test(o); state.protect = /v/.test(o); state.cheaper = /c/.test(o);
+  const lv = /l(\d)/.exec(o); linkDeep = lv ? Math.min(Number(lv[1]), DEEP_MAX) : 0;
+  applyData(b.data, null, { name: name.slice(0, 40), mine });
+  // the plan from the link becomes this goal's locked plan, so it's shown as it is instead of searched for again
+  if (planBytes) try {
+    const base = buildInput(), rowSrc = [];
+    base.pool.forEach((p) => { if (p.row && !rowSrc[p.row - 1]) rowSrc[p.row - 1] = p; });
+    const { tree, flags } = unpackPlan(planBytes, (k) => { if (!rowSrc[k]) throw new Error('row'); return spotLeaf(rowSrc[k], 0, base.target); }, base.target, base.prices);
+    const { retry, ...f } = flags;
+    storeLock(lockKeyOf(base), { out: { ...f, result: retry ? null : tree }, retry: retry ? { result: tree } : null, level: linkDeep, psig: poolSig(base.pool), luck: luckSig() });
+    linkDeep = 0;
+  } catch (e) { /* plan it again from the rows */ }
+  $('build-name').value = name; nameFilled = true;
+  renderPrices(); renderUseBox(); syncBuildUi(); save();
+  say(`Opened the plan “${name}” from the link, made from the sender's Pokémon. Press Save to keep it.`, () => { restoreSetup(prev, 'Back to your previous setup.'); Object.assign(state, was); renderAll(); renderUseBox(); save(); });
+  $('build-msg').scrollIntoView({ block: 'nearest' });
+}
 $('link-this').addEventListener('click', async () => {
   const { copied, long } = await giveLink(shareLink('b', await makeCode([{ name: $('build-name').value.trim() || autoName(), data: buildData() }])), $('code-out'));
   say((copied ? 'Copied a link to this setup. Opening it shows the same goal, Pokémon and prices in the planner.' : "Here's the link to this setup. Select it and copy it.") + long);
@@ -8774,8 +9490,13 @@ $('link-this').addEventListener('click', async () => {
 // The same link and code from beside the Breeding plan heading: just a "copied" toast when the clipboard works,
 // otherwise the code box under Saved builds opens with it selected, as above.
 for (const [id, kind] of [['plan-link', 'link'], ['plan-code', 'code']]) $(id).addEventListener('click', async () => {
+  if (kind === 'link') {
+    const { link } = await planLink(), { copied, long } = await giveLink(link, $('code-out'), true);
+    if (!copied || long) say((copied ? 'Copied the link for this plan.' : "Here's the link for this plan. Select it and copy it.") + long);
+    return;
+  }
   const code = await makeCode([{ name: $('build-name').value.trim() || autoName(), data: buildData() }]);
-  const { copied, long } = kind === 'link' ? await giveLink(shareLink('b', code), $('code-out'), true) : await giveCode(code, $('code-out'), true);
+  const { copied, long } = await giveCode(code, $('code-out'), true);
   if (!copied || long) say((copied ? `Copied the ${kind} for this setup.` : `Here's the ${kind} for this setup. Select it and copy it.`) + long);
 });
 document.addEventListener('click', (e) => {
@@ -8905,7 +9626,7 @@ renderEc();
 // ---------- backup file ----------
 // One file with everything this browser keeps: boxes (and the Pokémon ticked breeds took out), saved builds, the
 // planner's current setup and the settings. Loading one replaces what's here, after asking, with Undo right after.
-const BACKUP_PREFS = ['pokemmo-breeding-theme', 'pokemmo-breeding-view', 'pokemmo-breeding-build-center', 'pokemmo-breeding-box-sort', 'pokemmo-breeding-box-stats', 'pokemmo-breeding-box-worth-v2', 'pokemmo-breeding-egg-calc'];
+const BACKUP_PREFS = ['pokemmo-breeding-theme', 'pokemmo-breeding-view', 'pokemmo-breeding-build-center', 'pokemmo-breeding-box-sort', 'pokemmo-breeding-box-stats', 'pokemmo-breeding-box-worth-v2', 'pokemmo-breeding-box-shop', 'pokemmo-breeding-egg-calc'];
 function makeBackup() {
   const prefs = {};
   for (const k of BACKUP_PREFS) { try { const v = localStorage.getItem(k); if (v != null) prefs[k] = v; } catch (e) {} }
@@ -9064,7 +9785,7 @@ function openMove() {
 }
 $('move-close').addEventListener('click', () => $('move').close());
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('[data-move]')) return;
+  if (!e.target.closest('button[data-move]')) return; // not the goal's egg move ticks, which carry data-move too
   moveSay(''); $('all-out').hidden = true;
   openMove();
 });
@@ -9135,7 +9856,7 @@ const CR_HEAD = '<div class="cr-row head" role="row"><div role="columnheader">Ba
 function renderCatch() {
   const { s, auto, max, hpNow, hpPart, statusMult, ctx } = crContext();
   // the inputs
-  $('cr-spr').innerHTML = sprite(cr.species, 2);
+  $('cr-spr').innerHTML = sprite(cr.species, 2, '', false, true);
   $('cr-spr').classList.toggle('alpha', cr.alpha);
   if (document.activeElement !== $('cr-species')) $('cr-species').value = cr.species;
   if (document.activeElement !== $('cr-level')) $('cr-level').value = ctx.level;
@@ -9281,4 +10002,221 @@ renderBox(); renderDraft(); renderUseBox(); renderImp(); setView(pageView, false
 openLink(hashNow());
 connectCloud();
 connectBoxCloud();
+// ---------- help notes ("?") ----------
+// Each .hlp button names a note in HELP; pressing it opens the note by the button (one at a time). It closes on a
+// second press, ×, Esc, a press anywhere else, a scroll that takes the button away, or a change of tab.
+const HELP = {
+  builds: ['Saved builds', '<p>A saved build keeps a whole setup (the goal, your Pokémon, prices and options) under a name, so you can work on several and come back to each one.</p><p>They are saved in this browser. <b>Share or import build codes</b> turns a setup into a code or link to paste in Discord, for a friend or for your other devices.</p>'],
+  presets: ['Start from a build', '<p>Goals other players breed, ready to use. <b>Common builds</b> are for catching, farming and trainer re-runs; <b>Competitive sets</b> are PvP sets from the PokeMMO StratDex.</p><p>Pick a card to see it, then <b>Use this build</b> fills in the goal below. Your Pokémon stay as they are, and Undo puts the old goal back.</p>'],
+  goal: ['The Pokémon you want', '<p>What the plan breeds toward. Only the species is a must.</p><ul><li><b>Nature:</b> leave it on Any nature if you don\'t mind. A fixed nature needs an Everstone in the breeds and about twice the parents.</li><li><b>Ability:</b> the planner keeps the parent with it on the right side and shows the chance it passes.</li><li><b>Shiny / Alpha:</b> the plan then only uses your shiny or alpha Pokémon (an egg is only alpha when both parents are).</li></ul>'],
+  ivs: ['IVs that must be 31', '<p>Tick each stat the finished Pokémon needs at 31 (the best). Skip the ones it doesn\'t use, like Attack on a special attacker: every extra 31 roughly doubles the parents and breeds.</p><p>The <b>0</b> under a stat asks for exactly 0 (0 Speed for Trick Room). <b>25+ is good enough</b> accepts 25 and up, which is often much cheaper.</p>'],
+  moves: ['Egg moves', '<p>Moves a Pokémon can only get by breeding. Tick <b>I want egg moves</b> and pick them: the plan then uses a parent that knows them.</p><p><b>Who can pass an egg move on?</b> shows which Pokémon can learn the move and give it to yours, even through a chain of breeds.</p>'],
+  mons: ['Pokémon you have', '<p>The Pokémon the plan may use as parents. For each one, set its gender and tick the stats that are 31 (or switch to exact IV numbers).</p><p>Nature, ability and egg moves only matter when they match your goal. Any Pokémon in the same egg group can be a parent, and Ditto breeds with almost anything.</p><p>Already keep your Pokémon in <b>My box</b>? Tick <b>Use the Pokémon in my box</b> instead of typing them here.</p>'],
+  usebox: ['Use the Pokémon in my box', '<p>Lets the planner pick parents from your boxes on the My box tab, as well as the list below.</p><p>The first option keeps the box up to date as you breed: parents leave the box when you tick Egg, and the finished Pokémon goes in. The second uses only your box: nothing bought off the GTL, and the list below is ignored.</p>'],
+  prices: ['Prices and options', '<p>What braces, Everstones, gender picks and GTL parents cost. They are rough guesses, so change them to what you pay; the plan\'s total cost uses them.</p><p>Below the prices: how the plan is picked, which parents it may buy, and any TMs or held items you want counted.</p>'],
+  mode: ['Plan for', '<ul><li><b>Fewest breeds:</b> the shortest plan, the least time at the Daycare.</li><li><b>Lowest cost:</b> the cheapest plan, even if it takes a breed or two more.</li></ul><p><b>Protect my valuable Pokémon</b> spends your cheaper breeders first. <b>Use mostly Dittos</b> pairs with Ditto where it costs no extra breeds, so you need fewer males and gender picks.</p><p><b>Use cheaper plan</b> prices the parents it buys the way the GTL does (by egg group, stat and gender) and goes for the cheapest plan.</p>'],
+  buy: ['Buy parents on the GTL', '<p>When your own Pokémon aren\'t enough, the plan can buy cheap parents on the GTL (the in-game market). 1×31 means one stat at 31, 2×31 two, and so on.</p><p>Tick what it may buy and set the price. "Your nature" ones cost more but already have the nature you want. Untick everything to plan with only your own Pokémon.</p>'],
+  eggodds: ['Egg IV odds', '<p>Checks one breed: type the two parents\' IVs and braces to see every IV the egg can get and how likely each one is, worked out the way PokeMMO breeds.</p><p>In a plan, <b>Egg odds</b> under a breed fills this in for you.</p>'],
+  plan: ['Breeding plan', '<p>Every breed in order. Each one shows the two parents, what each holds (a brace keeps its stat\'s 31, an Everstone passes the nature), which gender to pick at the Daycare, and what it makes.</p><ul><li>Tick <b>Egg</b> when you leave the parents at the Daycare and <b>Hatched</b> when it hatches. The next breed lights up.</li><li><b>Tree</b> shows the same plan as a family tree.</li><li><b>Copy link</b> shares the plan in Discord; <b>Copy code</b> moves the setup to another device.</li></ul>'],
+  box: ['My box', '<p>Your PokeMMO PC boxes, 60 spots each like in the game. Enter your Pokémon once and the planner and Build center can use them.</p><p>Press a spot to see or change that Pokémon, or an empty one to add one. The search lights up matching spots in every box. Everything stays in this browser; use <b>Fill or move your box</b> to copy it to another device.</p>'],
+  ivstats: ['IV stats', '<p>How many of your Pokémon have 0 to 6 IVs at 31, in this box or all of them. Point at or tap a bar to light those Pokémon up in the box.</p><p>Under it is a rough guess at what the box would sell for on the GTL (open How this is counted to change the guesses).</p>'],
+  import: ['Import from PokeMMO', '<p>Ways to fill a box without typing every Pokémon:</p><ul><li><b>The export file:</b> the game saves every Pokémon you own with exact IVs. Best on a computer.</li><li><b>Read it off the screen:</b> share the game window and step through your PC box; the page reads each Pokémon as the cursor reaches it.</li><li><b>Paste text:</b> Showdown / PokePaste text.</li></ul><p>You always check what was found before anything goes in.</p>'],
+  boxmore: ['Fill or move your box', '<p>Copy the Pokémon you typed into the planner into a box, move all your data to your phone or another computer, save or load a backup file, or share a box as a code or link.</p>'],
+  bc: ['Build center', '<p>Looks through every Pokémon in your boxes and finds, for each breeding line, the best build you can make with them plus braces and Everstones. Best builds come first.</p><ul><li>Builds in the same egg group often need the same parents, so treat each card as one option, not one of a set.</li><li>The first look is quick; a card it cut short has <b>Check deeper</b>.</li><li><b>Open in planner</b> shows the full plan, with which Pokémon go where.</li></ul>'],
+  bcgtl: ['Allow buying from the GTL', '<p>Off: every card uses only your boxes.</p><p>On: each card also shows what buying cheap parents on the GTL saves (breeds and box Pokémon) and what it costs, and a line your boxes can\'t make shows the cheapest plan that buys. The ticks next to it pick which sizes (1×31 to 3×31) it may buy, at the planner\'s prices.</p>'],
+  crmon: ['Catch rate', '<p>Pick the wild Pokémon, its level and whether it is an alpha. Each species has a catch rate from 3 (hardest) to 255 (easiest), filled in from the PokeMMO wiki; change it if you know better.</p><p>Lower HP and a status make every ball better: sleep or freeze double the odds.</p>'],
+  crbest: ['Best ball', '<p>The ball with the best chance on this throw, from what you set on the left. Some balls change with the fight (turn, night, water, a Repeat Ball streak), so fill in <b>The fight</b> for those.</p>'],
+  crplan: ['Throw by throw', '<p>If a ball misses, what to throw next: the best ball each turn, and how likely you are to have caught it by then.</p>'],
+};
+// Each note also plays a short looping clip of that part of the site in use (public/help/<key>.mp4, 854×480 at
+// 60 fps, recorded from the site itself). The clip only loads when its note opens. With a mouse, pointing at a
+// "?" opens its note and moving away closes it; pressing the "?" keeps it open. Click the clip to see it bigger.
+const hlp = { btn: null, peek: false, timer: 0 };
+const helpVid = $('hlp-video'), stillMotion = matchMedia('(prefers-reduced-motion: reduce)');
+helpVid.addEventListener('error', () => { $('hlp-vid').hidden = true; helpPlace(); }); // no clip (the claude.ai copy has none)
+helpVid.addEventListener('loadedmetadata', () => helpPlace());
+function helpClose(focus) {
+  clearTimeout(hlp.timer);
+  if (!hlp.btn) return;
+  const b = hlp.btn;
+  hlp.btn = null; hlp.peek = false; b.setAttribute('aria-expanded', 'false'); $('hlp-pop').hidden = true; $('hlp-pop').classList.remove('big');
+  helpVid.pause(); helpVid.removeAttribute('src'); helpVid.load();
+  if (focus) b.focus();
+}
+function helpPlace() {
+  const pop = $('hlp-pop'), b = hlp.btn;
+  if (!b) return;
+  const r = b.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = innerHeight;
+  if (!r.width || r.bottom < 0 || r.top > vh) return helpClose(); // its tab closed or it scrolled away
+  const w = pop.offsetWidth, h = pop.offsetHeight, gap = 8;
+  let x = Math.max(12, Math.min(r.left + r.width / 2 - 24, vw - w - 12)), y;
+  if (r.bottom + gap + h <= vh - 8) y = r.bottom + gap; // under the "?"
+  else if (r.top - gap - h >= 8) y = r.top - gap - h; // over it
+  else { // beside it, or wherever it fits best
+    y = Math.max(8, Math.min(r.top - 40, vh - h - 8));
+    if (vw - r.right - 12 >= w + gap) x = r.right + gap + 4;
+    else if (r.left - 12 >= w + gap) x = r.left - gap - 4 - w;
+    else y = vh - r.bottom > r.top ? r.bottom + gap : Math.max(8, r.top - gap - h);
+  }
+  pop.style.left = x + 'px'; pop.style.top = y + 'px';
+}
+function helpOpen(b, peek = false) {
+  const key = b.dataset.help, note = HELP[key];
+  if (!note) return;
+  if (hlp.btn) helpClose();
+  hlp.btn = b; hlp.peek = peek; b.setAttribute('aria-expanded', 'true');
+  $('hlp-h').textContent = note[0]; $('hlp-body').innerHTML = note[1];
+  $('hlp-vid').hidden = false;
+  helpVid.controls = stillMotion.matches; helpVid.autoplay = !stillMotion.matches;
+  helpVid.src = 'help/' + key + '.mp4';
+  if (!stillMotion.matches) helpVid.play().catch(() => {});
+  $('hlp-pop').hidden = false; helpPlace();
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.hlp');
+  if (b) {
+    e.preventDefault(); e.stopPropagation(); // in a <summary> it would fold the panel too
+    clearTimeout(hlp.timer);
+    if (hlp.btn === b && hlp.peek) { hlp.peek = false; clearTimeout(hlp.timer); } // pointed at, now pressed: keep it open
+    else if (hlp.btn === b) helpClose(); else helpOpen(b);
+    return;
+  }
+  if (hlp.btn && !e.target.closest('#hlp-pop')) helpClose();
+}, true);
+// pointing with a mouse
+document.addEventListener('pointerover', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  const b = e.target.closest('.hlp[data-help]'), inPop = e.target.closest('#hlp-pop');
+  if (b || inPop) clearTimeout(hlp.timer);
+  if (b && hlp.btn !== b && (!hlp.btn || hlp.peek)) hlp.timer = setTimeout(() => { if (hlp.btn !== b) helpOpen(b, true); }, 200);
+});
+document.addEventListener('pointerout', (e) => {
+  if (e.pointerType !== 'mouse' || !(e.target.closest('.hlp[data-help]') || e.target.closest('#hlp-pop'))) return;
+  const to = e.relatedTarget;
+  if (to && (to.closest('#hlp-pop') || (hlp.btn && hlp.btn.contains(to)))) return;
+  clearTimeout(hlp.timer);
+  if (hlp.btn && hlp.peek) hlp.timer = setTimeout(() => { if (hlp.peek) helpClose(); }, 300);
+});
+$('hlp-vid').addEventListener('click', () => { if (helpVid.controls) return; $('hlp-pop').classList.toggle('big'); hlp.peek = false; helpPlace(); });
+$('hlp-x').addEventListener('click', () => helpClose(true));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && hlp.btn) helpClose(true); });
+addEventListener('scroll', () => helpPlace(), { passive: true, capture: true });
+addEventListener('resize', () => helpPlace());
+for (const k of VIEWS) $('vt-' + k).addEventListener('click', () => helpClose());
+
+// ---------- first-visit tour ----------
+// On a first visit (nothing of ours in this browser yet) a short tour points at the main parts of the page with a
+// spotlight. It can be skipped, and "Take the tour" starts it again. When the page was opened from a shared link,
+// the tour waits for the next visit, so it doesn't sit on top of what the link opened.
+const TOUR_KEY = 'pokemmo-breeding-tour';
+const HLP_ICON = '<span class="hlp" aria-hidden="true">?</span>';
+const TOUR = [
+  { h: 'Welcome to Smearguru', p: '<p>Smearguru plans your PokeMMO breeding. Tell it the Pokémon you want and the ones you have, and it works out the fewest breeds, which brace or Everstone each parent holds, and roughly what it all costs.</p><p>This quick tour takes about a minute.</p>', next: 'Show me around', back: 'Skip' },
+  { t: '.views', h: 'Four tools', p: '<ul class="tour-tabs"><li><b>Planner:</b> plans the breeds for one Pokémon.</li><li><b>My box:</b> keeps your PC boxes, so you enter your Pokémon once.</li><li><b>Build center:</b> suggests what your boxes can breed.</li><li><b>Catch rate:</b> the best ball to throw, alphas included.</li></ul>' },
+  { t: '#h-goal', panel: true, view: 'planner', h: '1. Pick the Pokémon you want', p: '<p>Type the species, then the nature, ability and the IVs that must be 31. Not sure what to aim for? <b>Start from a build</b> above has common and competitive sets ready to use.</p>' },
+  { t: '#h-mons', panel: true, view: 'planner', h: '2. Add the Pokémon you have', p: '<p>Add the parents you own and tick their 31s, or keep them in My box and tick <b>Use the Pokémon in my box</b>.</p><p>Not enough Pokémon? The plan can buy cheap parents off the GTL. Choose which under <b>Prices and options</b>.</p>' },
+  { t: '#results-panel', view: 'planner', h: '3. Follow the plan', p: '<p>Every breed in order: the two parents, what each holds and which gender to pick. Tick <b>Egg</b> and <b>Hatched</b> as you go and the next breed lights up. <b>Copy link</b> shares the plan in Discord.</p>' },
+  { t: '#vt-box', h: 'Keep your boxes here', p: '<p>Add your PC boxes once, by hand or straight from the game, and the planner can use them. Everything stays in this browser; you can move it to your phone in one go.</p>' },
+  { t: '#vt-builds', h: 'Not sure what to breed?', p: '<p>The Build center looks through your boxes and suggests builds you can make, best first. Open any of them in the planner.</p>' },
+  { t: '#tour-btn', h: 'Stuck? Press a ' + HLP_ICON, p: '<p>Look for ' + HLP_ICON + ' next to the trickier parts of the page: point at it or press it for a short note and a clip of that part in use.</p><p>The tour button at the top of the page shows this again any time.</p>', next: 'Done' },
+];
+const tour = { i: -1, el: null, prev: null };
+function tourTarget(st) {
+  if (!st.t) return null;
+  let el = document.querySelector(st.t);
+  if (el && st.panel) el = el.closest('.panel') || el;
+  return el && el.getClientRects().length ? el : null;
+}
+function tourDone() { try { localStorage.setItem(TOUR_KEY, 'done'); } catch (e) {} }
+function tourEnd() {
+  if (tour.i < 0) return;
+  tour.i = -1; tour.el = null; $('tour').hidden = true; tourDone();
+  document.documentElement.style.overflow = '';
+  if (tour.prev && tour.prev.isConnected) tour.prev.focus({ preventScroll: true });
+}
+function tourPlace() {
+  if (tour.i < 0) return;
+  const hole = $('tour-hole'), card = $('tour-card'), el = tour.el;
+  const vw = document.documentElement.clientWidth, vh = innerHeight, phone = matchMedia('(max-width: 600px)').matches;
+  const ch = card.offsetHeight, cw = card.offsetWidth;
+  if (!el) {
+    hole.classList.add('none'); Object.assign(hole.style, { left: vw / 2 + 'px', top: vh / 2 + 'px', width: '0px', height: '0px' });
+    if (!phone) { card.style.left = Math.round((vw - cw) / 2) + 'px'; card.style.top = Math.round(Math.max(12, (vh - ch) / 2)) + 'px'; }
+    return;
+  }
+  hole.classList.remove('none');
+  const pad = 6, r = el.getBoundingClientRect();
+  // the visible part of the target (a tall panel only shows its top on a short screen)
+  const bottomLimit = phone ? vh - ch - 24 : vh - 8;
+  const top = Math.max(8, r.top - pad), bottom = Math.min(bottomLimit, r.bottom + pad);
+  const left = Math.max(4, r.left - pad), right = Math.min(vw - 4, r.right + pad);
+  Object.assign(hole.style, { left: left + 'px', top: top + 'px', width: Math.max(0, right - left) + 'px', height: Math.max(0, bottom - top) + 'px' });
+  if (phone) return; // the card sits at the bottom of the screen (CSS)
+  const gap = 12;
+  let x, y;
+  if (bottom + gap + ch <= vh - 8) { y = bottom + gap; x = left; }
+  else if (top - gap - ch >= 8) { y = top - gap - ch; x = left; }
+  else if (right + gap + cw <= vw - 8) { x = right + gap; y = top; }
+  else if (left - gap - cw >= 8) { x = left - gap - cw; y = top; }
+  else { x = (vw - cw) / 2; y = vh - ch - 16; }
+  card.style.left = Math.round(Math.max(12, Math.min(x, vw - cw - 12))) + 'px';
+  card.style.top = Math.round(Math.max(12, Math.min(y, vh - ch - 12))) + 'px';
+}
+function tourShow(i) {
+  const st = TOUR[i];
+  tour.i = i;
+  if (st.view && pageView !== st.view) setView(st.view, false, 'replace');
+  helpClose(); closeCombo();
+  $('tour-n').textContent = i ? `${i} of ${TOUR.length - 1}` : 'Tour';
+  $('tour-h').innerHTML = st.h; $('tour-p').innerHTML = st.p;
+  $('tour-back').textContent = st.back || 'Back';
+  $('tour-next').textContent = st.next || 'Next';
+  $('tour-skip').hidden = i === 0 || i === TOUR.length - 1;
+  $('tour-dots').innerHTML = TOUR.slice(1).map((_, k) => `<i class="${k + 1 === i ? 'on' : ''}"></i>`).join('');
+  $('tour-dots').hidden = i === 0;
+  tour.el = tourTarget(st);
+  if (tour.el) {
+    const r = tour.el.getBoundingClientRect(), phone = matchMedia('(max-width: 600px)').matches;
+    const room = innerHeight - (phone ? $('tour-card').offsetHeight + 24 : 0);
+    // bring it into view: whole if it fits above the card, else its top near the top of the screen
+    if (r.top < 70 || r.bottom > room - 8) {
+      const y = r.height + 90 < room ? scrollY + r.top - Math.max(70, (room - r.height) / 2) : scrollY + r.top - 70;
+      window.scrollTo({ top: Math.max(0, y), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  }
+  tourPlace();
+  $('tour-card').focus({ preventScroll: true });
+}
+function tourStart() {
+  if (tour.i >= 0) return;
+  tour.prev = document.activeElement;
+  helpClose();
+  $('tour').hidden = false;
+  tourShow(0);
+}
+$('tour-next').addEventListener('click', () => { if (tour.i >= TOUR.length - 1) tourEnd(); else tourShow(tour.i + 1); });
+$('tour-back').addEventListener('click', () => { if (tour.i === 0) tourEnd(); else tourShow(tour.i - 1); });
+$('tour-skip').addEventListener('click', tourEnd);
+document.addEventListener('click', (e) => { if (e.target.closest('[data-tour]')) { e.preventDefault(); tourStart(); } });
+$('tour').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { e.preventDefault(); tourEnd(); }
+  else if (e.key === 'ArrowRight' && !e.target.closest('button')) $('tour-next').click();
+  else if (e.key === 'ArrowLeft' && !e.target.closest('button') && tour.i > 0) $('tour-back').click();
+  else if (e.key === 'Tab') { // keep focus in the card
+    const f = [...$('tour-card').querySelectorAll('button:not([hidden])')];
+    const at = f.indexOf(document.activeElement);
+    if (e.shiftKey && at <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && at === f.length - 1) { e.preventDefault(); f[0].focus(); }
+  }
+});
+addEventListener('scroll', () => { if (tour.i >= 0) requestAnimationFrame(tourPlace); }, { passive: true });
+addEventListener('resize', () => { if (tour.i >= 0) requestAnimationFrame(tourPlace); });
+(function tourFirstVisit() {
+  let seen = null;
+  try { seen = localStorage.getItem(TOUR_KEY); } catch (e) { return; }
+  if (seen === 'done' || (!firstVisit && seen !== 'later')) return;
+  if (/=/.test(location.hash)) { try { localStorage.setItem(TOUR_KEY, 'later'); } catch (e) {} return; } // opened from a shared link
+  // after the page has drawn, and not over a question the page is asking (a backup to load, say)
+  setTimeout(() => { if (!document.querySelector('dialog[open]') && tour.i < 0) tourStart(); }, 600);
+})();
 </script>
