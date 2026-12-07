@@ -32,7 +32,8 @@ breeds: which parents to pair, what each one holds, which gender to pay for, and
   Pokémon worth buying from the GTL when yours can't make the goal on their own.
 - **Buy parents to skip breeds.** Under "Buy parents on the GTL", tick which parents the plan may buy: 1×31, 2×31
   or 3×31, each with any nature or with your goal's nature, each with its own price (Dittos follow the "Any nature"
-  ticks). 1×31 to 3×31 prices start at PikaMMO's GTL averages (about $5k, $20k, $80k); the rest are guesses.
+  ticks). Prices start at estimates from late-2026 forum posts (1×31 $3k, 2×31 $8k, 3×31 $35k; see "Prices are
+  estimates" below), so check the GTL and type in what you see.
 - **Recommended nature.** Picking a species fills in the nature that suits it (`Builds.recommendNatures`: from what
   its line is built for, with Jolly/Timid first for a fast Pokémon, base Speed 80+, and Adamant/Modest for a slow one;
   walls get the nature that raises their better defence). The nature list shows the recommended ones first. A nature
@@ -40,6 +41,15 @@ breeds: which parents to pair, what each one holds, which gender to pay for, and
   Shiny goals never buy parents.
 - **A cost you can trust.** Braces, Everstones, gender selection, incense, TMs and held items add up to a
   total, and every price can be changed to match the market.
+- **Use cheaper plan.** A tick under Prices and options that plans for the lowest cost with GTL prices that follow
+  the market instead of one price for every Pokémon (`opts.market`, `opts.bridges` in `src/planner.js`). A bought
+  Pokémon costs the grid price times its cheapest egg group's factor (Field, Water A/B, Bug, Flying and Plant 0.8;
+  Humanoid, Chaos and Water C 1; Mineral 1.3; Monster and Fairy 1.5; Dragon 1.75), times the average factor of its
+  31s (Spe 1.3, Atk and SpA 1.15, HP 1, Def and SpD 0.85), times 1.4 or 2 when it has to be the rare gender of a 3:1
+  or 7:1 line. It can also breed a **bridge**: a male of a 1:1 line that shares the goal's egg group and is in a
+  cheaper one too (Rhyhorn for Monster, Ekans or Magikarp for Dragon, Skitty or Hoppip for Fairy), so the 31s come
+  from cheap breeders. The factors are estimates from players' posts (2023-2026) and can be edited under "Prices by
+  egg group, stat and gender".
 - **Same Pokémon, same plan.** Each plan gets a fixed amount of search work (`PLAN_WORK` in `src/page.html`, a few
   seconds on a laptop), not a number of seconds, so a big box gives the same plan on every run and every computer.
   A 40-second clock only stops a search on a very slow device, and the page says when that happened.
@@ -111,6 +121,15 @@ breeds: which parents to pair, what each one holds, which gender to pay for, and
   (shinies, alphas, hidden abilities, costumes, natures, strong species and 7:1 females each adjust it), labelled an
   estimate, with every value editable under "How this is counted". The defaults come from GTL guides and player
   reports; see [Box worth](#box-worth).
+  Under that, "Find buys for my boxes" makes a GTL shopping list for all your boxes (`src/shop.js`): it
+  counts, per egg group, the males with a 31 in each stat (any male of a group can father any line of it), lines
+  you only have as males (they need a female or a Ditto) and genderless lines with no Ditto 31s, then picks the
+  buys that fill the most gaps for their price, mostly alphas (two 31s and the hidden ability, cheap since 2025).
+  A male of a two-group species fills both, and sells at the cheaper group's price (Rhyhorn, Field and Monster).
+  Cheap, well connected groups (Water A, Field) get a male even before you breed in them. Prices: an editable
+  alpha price ($6,000, event alphas 3×) and the planner's Ditto and 2×31 prices, times the "Use cheaper plan" group and stat
+  factors. A table shows the males per group and stat, red where there are none and + where a buy fills it.
+  `node test/shop.test.js` checks it.
   Tick "Use the Pokémon in my box" and the planner breeds with them; ticking off breeds can take the parents
   out of the box and put the finished Pokémon in (unticking puts them back). The box is kept apart from saved
   builds and moves to another device with its own code. Box size is `BOX_COLS`/`BOX_ROWS` in `src/page.html`.
@@ -387,26 +406,40 @@ Rescan reads the hatched Pokémon in its spot.
 
 ## Box worth
 
-The My box worth estimate (`monWorth` in `src/page.html`) uses these defaults, researched 2026-11-22. GTL prices
-move and nobody publishes Pokémon sale data (price trackers like PokeMMO Hub and mmobreeder.com/market cover
-items only), so these are ballparks from guides and player reports:
+The My box worth estimate (`monWorth` in `src/page.html`) uses these defaults, recalibrated 2026-12-03 (see
+"Prices are estimates" below). Each value can be changed under "How this is counted".
 
-| What | Value | Where it comes from |
+| What | Value (before 2026-12-03) | Where it comes from |
 | --- | --- | --- |
-| 0×31 | $1k, $3k with a good nature | Random Magikarp sell for ~600-1,300 ([GTL guide, forums 2026](https://forums.pokemmo.com/index.php?/topic/199224-pokemmo-ultimate-master-gtl-guide/)) |
-| 1-3×31 | the planner's buy prices | ~5k / ~20k / ~80k ([PikaMMO GTL guide](https://www.pikammo.fr/Pokemmo/en/money/gtl-trading)); natured 1×31 8-15k, 2×31 20-50k, 3×31 50-90k (forum guide) |
-| 4×31 | $150k, $300k good nature | PikaMMO average ~300k; brace cost alone 140k ([wiki](https://pokemmo.shoutwiki.com/wiki/Guide:Money_Making/Breeding_for_Profit)); a 4×31 male can turn up for ~80k ([forum, May 2026](https://forums.pokemmo.com/index.php?/topic/197806-how-do-people-breed-5x316x31-pok%C3%A9mon-cheaply/)) |
-| 5×31 | $400k, $900k good nature | 5×31 male breeder ~400k (same forum thread); natured 5×31 "1M+", costs ~935k to breed (PikaMMO, wiki) |
-| 6×31 | $700k, $1.5M good nature | ~885k to breed without a nature ([PikaMMO breeding tool](https://www.pikammo.fr/Pokemmo/en/tools/breeding)); egg-shiny hunters sell 5-6×31 leftovers at a loss, which keeps prices down |
-| Strong / weak species | ×1.5 / ×0.6 on 4-6×31 | line's best base stat total 580+ / under 450; "right nature and species" 5×31 sell for 1M+ (PikaMMO) |
-| Female of a 7:1 species | ×1.5 | females pass the species on and are scarce in starter lines (forum guide, wiki) |
-| Hidden ability | +50%, at least +$20k | HA Pokémon 50k-500k (PikaMMO) |
-| Shiny | +$2M | 200k to 10M+ (PikaMMO); common horde shinies 2-8M per a bot seller's guide (April 2026); a rare Kecleon went for 6-10M ([forum, 2023](https://forums.pokemmo.com/index.php?/topic/168304-people-how-much-could-this-shiny-cost/)); players say prices fell in 2026 |
-| Alpha | +$15k | alphas come with 2×31 and their hidden ability, which are counted already; unwanted alphas sell for $5-8k ([forum](https://forums.pokemmo.com/index.php?/topic/162612-alpha-trade-ins-or-other-way-to-remove-alphas-from-circulation/)) |
-| Costume | +$250k | a guess: no public prices found |
-| Egg move, 0 Atk/Spe | +$10k each | a guess |
+| 0×31 | $500, $2k good nature (was $1k, $3k) | Random Magikarp sell for ~600-1,300 ([GTL guide, forums 2026](https://forums.pokemmo.com/index.php?/topic/199224-pokemmo-ultimate-master-gtl-guide/)) |
+| 1-3×31 | the planner's buy prices: $3k / $8k / $35k, natured $5k / $15k / $60k, Ditto $4k / $10k / $40k (were $5k / $20k / $80k, $8k / $40k / $160k, $6k / $25k / $100k) | below |
+| 4×31 | $60k, $120k good nature (was $150k, $300k) | a 4×31 male can turn up for ~80k ([forum, May 2026](https://forums.pokemmo.com/index.php?/topic/197806-how-do-people-breed-5x316x31-pok%C3%A9mon-cheaply/)) |
+| 5×31 | $200k, $400k good nature (was $400k, $900k) | 5×31 male breeder ~400k (same thread); 5×31 alphas about one gym run, ~400k (forum, Jul 2026) |
+| 6×31 | $400k, $800k good nature (was $700k, $1.5M) | ~885k to breed without a nature ([PikaMMO breeding tool](https://www.pikammo.fr/Pokemmo/en/tools/breeding)); egg-shiny hunters sell 5-6×31 leftovers at a loss |
+| Strong / weak species | ×1.5 / ×0.6 on 4-6×31 | line's best base stat total 580+ / under 450 |
+| Female of a 7:1 species | ×1.5 | females pass the species on and are scarce in starter lines |
+| Hidden ability | +50%, at least +$10k (was $20k); not added on alphas, which all have it | HA Pokémon 50k-500k (PikaMMO) |
+| Shiny | +$2M | 200k to 10M+ (PikaMMO); common horde shinies 2-8M (April 2026) |
+| Alpha you can catch now (swarm list) | +$2k (was +$15k for every alpha) | a caught alpha is a cheap 2×31 + HA: unwanted alphas sell for $5-8k, and "alphas set the floor price for 2x31s" ([forum, Feb 2026](https://forums.pokemmo.com/index.php?/topic/196329-regarding-scrpy-mirroring-and-the-economy/)) |
+| Event alpha | +$10k | a guess: fewer on the GTL |
+| Starter, Suicune or Articuno alpha | +$15M | alpha Charizard / Venusaur / Blastoise listed at 17-19M ([forum, Oct 2026](https://forums.pokemmo.com/index.php?/topic/201238-selling-alpha-charizard-alpha-venusaur-alpha-blastoise-alpha-snorlax-many-particles-comp-bred/)) |
+| Other alpha you can't catch now | +$5M | alpha Snorlax listed at 8M (same post) |
+| Costume | +$400k (was $250k) | costume Garchomp 500-800k ([forum, Nov 2026](https://forums.pokemmo.com/index.php?/topic/201472/)) |
+| Egg move, 0 Atk/Spe | +$5k each (was $10k) | a guess |
 
-Not counted: secret shinies, event-only alphas (Kanto starters, Suicune, Articuno), which sell for far more.
+Not counted: secret shinies.
+
+## Prices are estimates
+
+Nobody publishes PokeMMO Pokémon sale prices (the price trackers cover items only), so every Pokémon price on the
+site, in the box worth, the GTL shopping list and the planner's "Buy parents on the GTL" grid, is an estimate from
+players' posts. The site says so next to each one and asks people to check the GTL. The December 2026 values
+follow these late-2026 reports: breeders sell low since alphas and alt accounts flooded the GTL ("low prices for
+breeders, both Alphas and common", [forum, Nov 2026](https://forums.pokemmo.com/index.php?/topic/201975-a-possible-solution-to-the-problem-of-low-prices-for-breeders/));
+Dittos were seen under 4k (Nov 2026) and sell by the box of 60 for 250-300k (Feb and May 2026); "Dittos set the floor
+price for 1x31s" and alphas the floor for 2×31s (Feb 2026); a 1×31 Field breeder was ~2k as far back as 2023.
+The GTL shopping list's alpha price is $6,000 (was $8,000) and event alphas count 3× (was 1.15×). Saves still
+holding an old default price get the new one; prices someone typed in stay.
 
 ## Catch rate
 
@@ -435,7 +468,8 @@ Species, move and TM data come from [Pokémon Showdown](https://github.com/smogo
 box icons, including the Smeargle icon the Smearguru logo is painted on, from
 [PokeAPI/sprites](https://github.com/PokeAPI/sprites). The fonts are Chakra Petch and IBM Plex, served from
 this site under the SIL Open Font License. Gender selection, brace and incense prices come from the
-[PokeMMO wiki](https://pokemmo.shoutwiki.com/), the Everstone price from the GTL in November 2026; the other
+[PokeMMO wiki](https://pokemmo.shoutwiki.com/), the Everstone price from the GTL in December 2026, the Ditto prices and the egg group and stat factors
+from players' posts on the PokeMMO forums (2023-2026); the other
 prices are estimates you can edit. The rules were checked against PokeMMO sources in November 2026.
 
 Pokémon and its sprites are © Nintendo, Game Freak and The Pokémon Company. This is an unofficial fan

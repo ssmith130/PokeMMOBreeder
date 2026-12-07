@@ -561,6 +561,50 @@ test('Use mostly Dittos skips gender picks below the top', () => {
   assert.ok(pairings(d).every((p) => p === 'ditto'));
 });
 
+// "Use cheaper plan": market prices by egg group, stat and gender, and bridge lines.
+const market = { groups: { Field: 0.8, 'Water 1': 0.8, 'Water 2': 0.8, Bug: 0.8, Flying: 0.8, Grass: 0.8, 'Human-Like': 1, Amorphous: 1, 'Water 3': 1,
+  Mineral: 1.3, Monster: 1.5, Fairy: 1.5, Dragon: 1.75 }, stats: [1, 1.15, 0.85, 1.15, 0.85, 1.3], rare31: 1.4, rare71: 2 };
+const buyAll = { buy: true, buyIV: [1, 2, 3], buyNat: [1, 2, 3], mode: 'cost' };
+const buys = (r, out = []) => { const n = r.node; if (n.t === 'buy') out.push(r); if (n.t === 'breed') { buys(n.a, out); buys(n.b, out); } return out; };
+const bridgeLines = (r, out = []) => { const n = r.node; if (n.t === 'breed') { if (n.bridge) out.push(n.line); bridgeLines(n.a, out); bridgeLines(n.b, out); } return out; };
+
+test('market prices: a Monster-only father costs more, by the stat he has', () => {
+  const r = run({ species: 'Larvitar', ivs: [null, 31, null, null, null, 31] }, [mon('Larvitar', 'F', [0, 31, 0, 0, 0, 0])], { ...buyAll, market });
+  const b = buys(r);
+  assert.strictEqual(b.length, 1);
+  assert.strictEqual(b[0].node.group, 'Monster');
+  assert.strictEqual(b[0].cost, Math.round(prices.buy * 1.5 * 1.3));
+});
+
+test('market prices: a line in a cheap group is priced by that group, a female starter at the rare-gender price', () => {
+  const r = run({ species: 'Rhyhorn', ivs: [31, null, null, null, null, null] }, [], { ...buyAll, market });
+  assert.ok(buys(r).every((x) => x.node.ditto || x.node.group === 'Field'), JSON.stringify(buys(r).map((x) => x.node.group)));
+  const c = run({ species: 'Charmander', ivs: [null, null, null, 31, 31, null], gender: 'F' }, [mon('Charmander', 'M', [0, 0, 0, 31, 0, 0])], { ...buyAll, market });
+  const fem = buys(c).find((x) => x.node.kind === 'L' && x.node.gender === 'F');
+  if (fem) assert.strictEqual(fem.cost, Math.round(prices.buy * 1.5 * 0.85 * 2)); // Monster/Dragon -> Monster, SpD, 7:1 female
+});
+
+test('without opts.market every Pokémon to buy costs the grid price', () => {
+  const r = run({ species: 'Larvitar', ivs: [null, 31, null, null, null, 31] }, [mon('Larvitar', 'F', [0, 31, 0, 0, 0, 0])], buyAll);
+  const grid = { 1: prices.buy, 2: prices.buy2, 3: prices.buy3 };
+  assert.ok(buys(r).length > 0 && buys(r).every((x) => x.cost === grid[x.node.count] && !x.node.group), JSON.stringify(buys(r).map((x) => [x.cost, x.node.count])));
+});
+
+test('bridges: a 5x31 Larvitar from nothing goes through a Field-group bridge and costs less', () => {
+  const goal = { species: 'Larvitar', ivs: [31, 31, 31, null, 31, 31], nature: 'Adamant' };
+  const plain = run(goal, [], { ...buyAll, market, work: 4e6 });
+  const bridged = run(goal, [], { ...buyAll, market, bridges: true, work: 4e6 });
+  assert.ok(bridged.cost < plain.cost, `${bridged.cost} vs ${plain.cost}`);
+  const lines = bridgeLines(bridged);
+  assert.ok(lines.length > 0 && lines.every((l) => l === 'Rhyhorn' || l === 'Whismur' || l === 'Mareep'), lines.join());
+  assert.ok(bridgeLines(plain).length === 0);
+});
+
+test('bridges are not used for a line already in a cheap group', () => {
+  const r = run({ species: 'Rattata', ivs: [31, 31, 31, null, null, 31] }, [], { ...buyAll, market, bridges: true, work: 4e6 });
+  assert.strictEqual(bridgeLines(r).length, 0);
+});
+
 let failed = 0;
 for (const [name, fn] of tests) {
   try { fn(); console.log('ok   ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + e.message); }
