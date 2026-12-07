@@ -487,7 +487,7 @@ body.popped { overflow: hidden; }
 .multi input[type="text"]:focus-visible { outline: none; }
 .pill { display: inline-flex; align-items: center; background: var(--accent-soft); border-radius: 999px; padding: 2px 2px 0 9px; font-size: 12.5px; color: var(--ink); }
 /* the pill's text sits 1px low so names without descenders look centred */
-.pill button { border: 0; background: none; cursor: pointer; color: var(--muted); padding: 0 6px; align-self: stretch; display: flex; align-items: center; }
+.pill button { border: 0; background: none; cursor: pointer; color: var(--muted); padding: 0 6px; align-self: stretch; display: flex; align-items: center; font-size: 0; } /* font-size 0: any text left in the button never shows beside the drawn × */
 /* The × is drawn, not typed: a font's × lands at a different height at each zoom. Centred in the pill, it lines up with the middle of the lowercase letters (within half a screen pixel at 100-200%). */
 .pill button::before { content: ''; width: 8px; height: 8px; background: currentColor;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M1 1l6 6M7 1L1 7' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Cpath d='M1 1l6 6M7 1L1 7' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
@@ -635,6 +635,10 @@ ol.steps li.is-next .stepno { box-shadow: 0 0 0 4px var(--accent-soft); }
 .tn.is-done .tn-kids .card { opacity: 0.45; } /* on each card, so it doesn't compound down the tree */
 .tn.is-done > .card { background: var(--sunk); }
 .tn.is-next > .card { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+/* the next breed to do (lowest-numbered Ready to breed): a highlighted panel in the list, a bold ring in the tree */
+ol.steps li.is-first { border: 2px solid var(--accent); border-radius: 12px; padding: 10px; margin: 0 -12px; background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+ol.steps li.is-first .stepno { box-shadow: 0 0 0 4px var(--accent-soft); }
+.tn.is-first > .card { border-width: 2px; box-shadow: 0 0 0 5px var(--accent-soft); background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); }
 .tabs .tabs-end { margin-left: auto; align-self: center; font-size: 13px; }
 .site-foot { color: var(--muted); font-size: 12.5px; text-align: center; }
 .site-foot a { color: var(--accent); }
@@ -2286,7 +2290,7 @@ function renderMons() {
 
 function renderPrices() {
   const icon = { brace: braceFan(), everstone: itemIcon(EVERSTONE), incense: incenseIcon('Sea Incense') };
-  $('prices').innerHTML = PRICE_FIELDS.filter((f) => f[3] !== 'grid' && f[3] !== 'market').map(([k, label]) => `<label class="f"><span>${icon[k] || ''}${label}</span><input type="number" min="0" step="${k.endsWith('Chance') ? 5 : 500}" id="p-${k}" data-p="${k}" value="${state.prices[k]}"></label>`).join('');
+  $('prices').innerHTML = PRICE_FIELDS.filter((f) => f[3] !== 'grid' && f[3] !== 'market').map(([k, label]) => `<label class="f"><span>${icon[k] || ''}${label}</span><input type="number" min="0" step="${k.endsWith('Chance') ? 5 : 100}" id="p-${k}" data-p="${k}" value="${state.prices[k]}"></label>`).join('');
   $('mode').value = state.mode;
   $('protect').checked = !!state.protect;
   $('protect-note').hidden = !state.protect;
@@ -2310,7 +2314,7 @@ function renderCheaper() {
   note.hidden = !on;
   if (!on) return;
   const buying = anyBuy(state.buys) && !buyOffReason();
-  note.innerHTML = `Plans for the lowest cost, with the GTL prices below adjusted to the market: Pokémon from cheap egg groups (Field, Water A, Bug, Flying, Plant) cost less than ones from Dragon, Monster or Fairy, and Speed and Attack 31s cost more than Defence ones (set the numbers under Prices by egg group, stat and gender). It can also breed the 31s into a <b>bridge</b>: a male of a line that shares your Pokémon's egg group and is in a cheaper one too, like a Rhyhorn (Field and Monster) for a Larvitar. Plans can take more breeds.${buying ? '' : ' <b>Tick some GTL buys below</b>: with nothing to buy, this only plans for the lowest cost.'}`;
+  note.innerHTML = `Plans for the lowest cost, with the GTL prices below adjusted to the market: Pokémon from cheap egg groups (Field, Water A, Bug, Flying, Plant) cost less than ones from Dragon, Monster or Fairy, and Speed and Attack 31s cost more than Defence ones (set the numbers under Prices by egg group, stat and gender). It can also breed the 31s into a <b>bridge</b>: a male of a line that shares your Pokémon's egg group and is in a cheaper one too, like a Rhyhorn (Field and Monster) for a Larvitar. Plans can take more breeds, and the total can come out higher than with it off for a Monster, Dragon, Fairy or Mineral Pokémon or a female starter, because those parents really do sell for more.${buying ? '' : ' <b>Tick some GTL buys below</b>: with nothing to buy, this only plans for the lowest cost.'}`;
 }
 function renderMarket() {
   const P = state.prices;
@@ -2322,7 +2326,7 @@ function renderMarket() {
 // The buying grid: a row per number of 31s, a tick and a price for any nature and for your nature, and the Ditto price.
 function renderBuys() {
   const b = state.buys, P = state.prices;
-  const price = (k, label, on) => `<input type="number" min="0" step="500" id="p-${k}" data-p="${k}" value="${P[k]}" aria-label="${label} price"${on ? '' : ' disabled'}>`;
+  const price = (k, label, on) => `<input type="number" min="0" step="100" id="p-${k}" data-p="${k}" value="${P[k]}" aria-label="${label} price"${on ? '' : ' disabled'}>`;
   const cell = (side, i) => {
     const k = BUY_KEYS[side][i], label = `${i + 1}×31${side === 'n' ? ' with your nature' : ''}`;
     return `<label class="buy-cell"><input type="checkbox" data-buy="${side}${i}" aria-label="Buy ${label}"${b[side][i] ? ' checked' : ''}>${price(k, label, b[side][i])}</label>`;
@@ -3365,7 +3369,7 @@ function skipBar() {
   const key = curGoalKey(), ids = [...skipsFor(key)], items = ids.map((id) => ({ id, l: skipLabel(id) })).filter((x) => x.l);
   let html = '';
   if (skipNoteNow()) html += `<div class="notice ok lock-note skip-note">${skipMsg.html}</div>`;
-  if (items.length) html += `<div class="skips small"><span class="muted">Left out of this plan:</span> ${items.map(({ id, l }) => `<span class="pill skip-pill" title="${esc(`${l.name}, ${l.where}`)}">${sprite(l.mon.species, 1, l.mon.costume, !!l.mon.shiny).replace(' role="img"', ' aria-hidden="true"')}${esc(l.name)} <span class="muted">${esc(l.where)}</span><button type="button" data-unskip="${esc(id)}" title="Use it again" aria-label="Use ${esc(l.name)} again">×</button></span>`).join(' ')}${items.length > 1 ? ' <button class="linkbtn" type="button" data-unskip="*">Use them all again</button>' : ''}</div>`;
+  if (items.length) html += `<div class="skips small"><span class="muted">Left out of this plan:</span> ${items.map(({ id, l }) => `<span class="pill skip-pill" title="${esc(`${l.name}, ${l.where}`)}">${sprite(l.mon.species, 1, l.mon.costume, !!l.mon.shiny).replace(' role="img"', ' aria-hidden="true"')}${esc(l.name)} <span class="muted">${esc(l.where)}</span><button type="button" data-unskip="${esc(id)}" title="Use it again" aria-label="Use ${esc(l.name)} again"></button></span>`).join(' ')}${items.length > 1 ? ' <button class="linkbtn" type="button" data-unskip="*">Use them all again</button>' : ''}</div>`;
   return html;
 }
 document.addEventListener('click', (e) => {
@@ -4383,12 +4387,13 @@ function renderEggs() {
 }
 function syncDone() {
   const { done: set, started } = progSnap(), eggs = new Set(state.eggs || []);
-  let count = 0;
+  let count = 0, firstNext = null;
   for (const r of curOrder) {
     const done = set.has(r.sig), egg = eggs.has(r.sig);
     const notYet = r.kids.filter((k) => !started.has(k.sig)).map((k) => k.num);
     const hatching = r.kids.filter((k) => eggs.has(k.sig)).map((k) => k.num), oldEggs = leafEggs(r).length;
     const status = done ? 'done' : egg ? 'egg' : notYet.length ? 'wait' : hatching.length || oldEggs ? 'hatch' : 'next';
+    if (status === 'next' && (firstNext == null || r.num < firstNext)) firstNext = r.num;
     if (done) count++;
     document.querySelectorAll(`[data-done="${r.num}"]`).forEach((cb) => { cb.checked = done; });
     document.querySelectorAll(`[data-egg="${r.num}"]`).forEach((cb) => { cb.checked = done || egg; });
@@ -4413,24 +4418,12 @@ function syncDone() {
         : `Waiting on ${eggText} to hatch`;
     });
   }
-  sinkTicked(set, eggs);
+  // The lowest-numbered breed that's ready gets a stronger highlight, in the step list and the tree: do this one next.
+  document.querySelectorAll('[data-breed]').forEach((el) => { el.classList.toggle('is-first', +el.dataset.breed === firstNext); });
   const eggCount = curOrder.filter((r) => eggs.has(r.sig)).length;
   if ($('prog')) $('prog').textContent = `${count} / ${curOrder.length}${eggCount ? ` · ${eggCount} egg${eggCount > 1 ? 's' : ''}` : ''}`;
   if ($('reset-done')) { $('reset-done').hidden = !count && !eggCount; $('reset-done').textContent = 'Clear checkmarks'; delete $('reset-done').dataset.armed; }
   renderEggs();
-}
-// Breeds you've ticked Egg (or Hatched) go to the bottom of the step list, so what's left to do stays on top:
-// to-do breeds first, then eggs on the way, then hatched ones, each in breed order. Unticking puts it back.
-function sinkTicked(done, eggs) {
-  const rank = (li) => { const r = curOrder.find((x) => x.num === +li.dataset.breed); return !r ? 0 : done.has(r.sig) ? 2 : eggs.has(r.sig) ? 1 : 0; };
-  document.querySelectorAll('ol.steps').forEach((ol) => {
-    const lis = [...ol.children].filter((li) => li.dataset.breed);
-    const want = lis.map((li) => [rank(li), +li.dataset.breed, li]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
-    if (want.every((li, i) => li === lis[i])) return;
-    const focus = document.activeElement && ol.contains(document.activeElement) ? document.activeElement : null;
-    want.forEach((li) => ol.appendChild(li));
-    if (focus && document.activeElement !== focus) focus.focus({ preventScroll: true });
-  });
 }
 // Ticking a breed (Egg or Hatched) hatches the breeds below it (their Pokémon went into it); unticking one sets the
 // breeds it fed back to not started. Unticking Hatched leaves the egg; unticking Egg takes the breed back to the start.
