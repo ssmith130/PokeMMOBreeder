@@ -70,6 +70,8 @@ def png(path):
 
 sheet = png('data/box-icons.png')
 shiny_sheet = 'data:image/webp;base64,' + base64.b64encode(read('data/shiny-icons.webp', 'rb')).decode()
+gen5_sheet = png('data/gen5-icons.png')  # Gen 5 DS icons, the "Icons: Gen 5" switch in My box (src/build-gen5-icons.py)
+gen5_shiny = 'data:image/webp;base64,' + base64.b64encode(read('data/gen5-shiny-icons.webp', 'rb')).decode()
 page = (page.replace('/*PLANNER*/', read('src/planner.js'))
             .replace('/*BUILDS*/', read('src/builds.js'))
             .replace('/*CATCH*/', read('src/catch.js'))  # catch odds and the ball rules (Catch rate tab)
@@ -85,6 +87,8 @@ page = (page.replace('/*PLANNER*/', read('src/planner.js'))
             .replace('/*SPRITE_CENTERS*/{ sheet: [], unknown: [], costume: [] }', read('data/sprite-centers.json').strip())  # icon centring (src/build-sprite-centers.py)
             .replace('/*SHEET*/', sheet)
             .replace('/*SHINY_ICONS*/', shiny_sheet)  # shiny box icons (src/build-shiny-sprites.py)
+            .replace('/*GEN5_ICONS*/', gen5_sheet)
+            .replace('/*GEN5_SHINY_ICONS*/', gen5_shiny)
             .replace('<!--ITEM-ICONS-->', items.symbols())
             .replace('/*LOGO*/', png('data/logo.png'))
             .replace('/*UNKNOWN*/', png('data/unknown-icon.png'))
@@ -97,7 +101,7 @@ write('build/artifact.html', page)
 
 # The website needs a full document: everything up to the end of the <style> block is head content.
 # The icon sheet becomes its own file there, so browsers can cache it.
-site_page = page.replace(sheet, 'box-icons.png').replace(shiny_sheet, 'shiny-icons.webp')
+site_page = page.replace(sheet, 'box-icons.png').replace(shiny_sheet, 'shiny-icons.webp').replace(gen5_sheet, 'gen5-icons.png').replace(gen5_shiny, 'gen5-shiny-icons.webp')
 split = site_page.index('</style>') + len('</style>')
 head, body = site_page[:split], site_page[split:]
 head = head.replace('<meta name="claude:viewport-fit-sides" content="cover">\n', '')  # only means something on claude.ai
@@ -166,6 +170,8 @@ write('dist/.nojekyll', '')
 shutil.copytree(os.path.join(here, 'public'), os.path.join(here, 'dist'), dirs_exist_ok=True)
 shutil.copyfile(os.path.join(here, 'data', 'box-icons.png'), os.path.join(here, 'dist', 'box-icons.png'))
 shutil.copyfile(os.path.join(here, 'data', 'shiny-icons.webp'), os.path.join(here, 'dist', 'shiny-icons.webp'))
+for f in ('gen5-icons.png', 'gen5-shiny-icons.webp'):  # only downloaded by browsers that pick Gen 5 icons
+    shutil.copyfile(os.path.join(here, 'data', f), os.path.join(here, 'dist', f))
 
 # Hosts show 404.html for addresses that don't exist (GitHub Pages, Netlify and Cloudflare all look for it).
 home = html.escape(site_url or '/', quote=True)
