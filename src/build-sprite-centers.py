@@ -4,6 +4,7 @@
 #
 # Each entry is the move that centres the visible pixels, in half sprite pixels (x then y; negative = left/up):
 #   sheet    data/box-icons.png, 650 cells in sheet order (dex number - 1; the shiny sheet has the same shapes)
+#   gen5     data/gen5-icons.png, the same for the Gen 5 icons
 #   unknown  data/unknown-icon.png, the "?" icon
 #   costume  data/costume-icons.png, in COSTUME_ICONS order
 # Run again whenever one of those images changes:  python3 src/build-sprite-centers.py
@@ -28,7 +29,7 @@ def shifts(path, count, cols):
 
 
 costume_cells = Image.open(os.path.join(here, 'data', 'costume-icons.png')).size[0] // W
-data = {'sheet': shifts('box-icons.png', 650, 25), 'unknown': shifts('unknown-icon.png', 1, 1),
+data = {'sheet': shifts('box-icons.png', 650, 25), 'gen5': shifts('gen5-icons.png', 650, 25), 'unknown': shifts('unknown-icon.png', 1, 1),
         'costume': shifts('costume-icons.png', costume_cells, costume_cells)}
 with open(os.path.join(here, 'data', 'sprite-centers.json'), 'w', encoding='utf-8') as f:
     json.dump(data, f, separators=(',', ':'))
