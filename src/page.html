@@ -3281,6 +3281,74 @@ function planNarrowed(Planner, dex, input, out) {
   (function fix(r) { const n = r.node; if (n.t === 'breed') { fix(n.a); fix(n.b); } else if (n.t === 'own' && n.p && Number.isInteger(n.p.i)) n.p = { ...n.p, i: idx[n.p.i] }; })(again.result);
   return { ...again, truncated: true, timedOut: out.timedOut || again.timedOut, narrowed: true, calls: out.calls + again.calls };
 }
+// With buying off, the search for a plan from your Pokémon alone can run out of steps (a 5x31 natured goal from
+// 63 box Pokémon) while the second search, the one allowed to buy 1x31s, finds a plan fast. That plan then said
+// "buy or catch" for spots your Pokémon can make with a breed or two: Sean's Adamant Excadrill (2026-12-16) had
+// him buy a ♀ Drilbur with 31 SpD although his box had a ♀ Excadrill with no 31s (her and a braced 31 SpD father
+// make one). Each bought spot is planned again from your Pokémon that the rest of the plan doesn't use, first the
+// spot itself, then the breed above it (the Pokémon that breed used are free for it too), and so on up, short of
+// the goal itself. Returns the plan with no buys left (still marked as cut short), or null when a spot can't be
+// made that way.
+function repairBuys(Planner, dex, input, out, retry) {
+  if (!out || out.error || out.result || !retry || !retry.result || input.opts.buy || input.opts.noBuy) return null;
+  const t = input.target, at = (r, path) => { for (const c of path) r = c === 'a' ? r.node.a : r.node.b; return r; };
+  const ownIn = (r, set) => { const n = r.node; if (n.t === 'breed') { ownIn(n.a, set); ownIn(n.b, set); } else if (n.t === 'own' && n.p && Number.isInteger(n.p.i)) set.add(n.p.i); return set; };
+  const firstBuy = (r, path) => { const n = r.node; if (n.t === 'buy') return path; if (n.t !== 'breed') return null; const a = firstBuy(n.a, path + 'a'); return a != null ? a : firstBuy(n.b, path + 'b'); };
+  const buysIn = (r) => (r.node.t === 'buy' ? 1 : r.node.t === 'breed' ? buysIn(r.node.a) + buysIn(r.node.b) : 0);
+  let tree = retry.result, tries = 0, spent = 0;
+  const fixed = buysIn(tree);
+  for (let path = firstBuy(tree, ''); path != null; path = firstBuy(tree, '')) {
+    let done = false;
+    for (let q = path; q.length > 0 && !done && tries < SUB_TRIES && spent < SUB_TOTAL; q = q.slice(0, -1)) {
+      const r = at(tree, q), n = r.node, pn = at(tree, q.slice(0, -1)).node, side = q.slice(-1), slot = side === 'a' ? pn.slotA : pn.slotB;
+      if (!slot || slot.ditto || n.ditto || !n.line) continue;
+      const g = slot.gender === 'M' || slot.gender === 'F' ? slot.gender : 'A', nat = pn.holder === side.toUpperCase(), bred = n.t === 'breed';
+      // the Pokémon the rest of the plan uses stay out; the ones this part used are free for it
+      const busy = ownIn(tree, new Set()), mine = ownIn(r, new Set());
+      const idx = input.pool.map((_, i) => i).filter((i) => !busy.has(i) || mine.has(i)).slice(0, 63), free = idx.map((i) => input.pool[i]);
+      // which line to plan it as: the plan's own, and for a father who can be any line (slot kind 'C'), also the
+      // lines of your free Pokémon that can father this breed, the ones with most of the spot's 31s first
+      const lines = [n.line];
+      if (slot.kind === 'C') {
+        const P = dex.lines.get(pn.line), score = new Map();
+        for (const p of free) {
+          const line = p.isDitto ? null : dex.lineOf(p.species), L = line && dex.lines.get(line);
+          if (!L || !P || line === n.line || L.ratio === 'N' || !L.groups.size || ![...L.groups].some((x) => P.groups.has(x))) continue;
+          if (g === 'M' && !(typeof L.ratio === 'number' && L.ratio > 0)) continue;
+          let c = 0; t.ivs.forEach((v, k) => { if (slot.need & (1 << k) && Planner.meets(p.ivs[k], v)) c++; });
+          score.set(line, Math.max(score.get(line) || 0, c) + 0.01);
+        }
+        lines.push(...[...score].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([l]) => l));
+      }
+      let best = null;
+      for (const line of lines) {
+        if (tries >= SUB_TRIES || spent >= SUB_TOTAL) break;
+        const species = dex.hatchName(line, g === 'A' ? 'F' : g);
+        if (!species) continue;
+        const goal = { species, ivs: t.ivs.map((v, k) => (slot.need & (1 << k) ? v : null)), gender: g, nature: nat ? t.nature : '',
+          ability: bred && n.abil ? t.ability : '', abilityHidden: !!(bred && n.abil && t.abilityHidden), moves: bred && n.mv ? t.moves.slice() : [],
+          costume: bred && n.cos ? t.costume : '', ot: !!(bred && n.ot) };
+        tries++;
+        let sub = null;
+        try {
+          const o = Planner.plan({ target: goal, pool: free, prices: input.prices, dex,
+            opts: { ...input.opts, buy: false, buyIV: [], buyNat: [], noBuy: true, work: Math.min(SUB_WORK, SUB_TOTAL - spent), timeLimit: 5000 } });
+          sub = o.result; spent += o.work || 0;
+        } catch (e) { sub = null; }
+        if (sub && (!best || sub.cost < best.cost || (sub.cost === best.cost && sub.breeds < best.breeds))) best = sub;
+      }
+      if (!best) continue;
+      (function fix(x) { const m = x.node; if (m.t === 'breed') { fix(m.a); fix(m.b); } else if (m.t === 'own' && m.p && Number.isInteger(m.p.i)) m.p = { ...m.p, i: idx[m.p.i] }; })(best);
+      tree = graftLeaves(tree, new Map([[q, best]]));
+      done = true;
+    }
+    if (!done) return null;
+  }
+  return { ...retry, result: tree, truncated: true, timedOut: !!(out.timedOut || retry.timedOut), narrowed: false, repaired: fixed };
+}
+// search work for planning one bought spot again from your Pokémon (repairBuys), for all of them together, and
+// how many tries in all (Sean's Excadrill: a 5x31 father took 7M, the whole goal runs out at 50M)
+const SUB_WORK = 20000000, SUB_TOTAL = 60000000, SUB_TRIES = 24;
 function startWorker() {
   worker = new Worker(workerUrl);
   worker.onmessage = (e) => { busy = false; if (e.data.id !== jobId) return; if (e.data.patch) patched(e.data.subs); else gotResult(e.data.out, e.data.retry); };
@@ -3295,10 +3363,15 @@ try {
       const out = planNarrowed(Planner, dex, d.input, Planner.plan({ ...d.input, dex }));
       let retry = null;
       if (!d.noRetry && !out.error && !out.result && !d.input.opts.buy) retry = Planner.plan({ ...d.input, dex, opts: { ...d.input.opts, buy: true, buyIV: [1], buyNat: [1] } });
+      const own = repairBuys(Planner, dex, d.input, out, retry);
+      if (own) { postMessage({ id: d.id, out: strip(own), retry: null }); return; }
       postMessage({ id: d.id, out: strip(out), retry: retry && strip(retry) });
     };
-    function strip(o) { return { error: o.error, result: o.result, truncated: o.truncated, timedOut: o.timedOut, narrowed: o.narrowed, calls: o.calls, tLine: o.tLine }; }
+    function strip(o) { return { error: o.error, result: o.result, truncated: o.truncated, timedOut: o.timedOut, narrowed: o.narrowed, repaired: o.repaired, calls: o.calls, tLine: o.tLine }; }
+    const SUB_WORK = ${SUB_WORK}, SUB_TOTAL = ${SUB_TOTAL}, SUB_TRIES = ${SUB_TRIES};
     ${planNarrowed.toString()}
+    ${repairBuys.toString()}
+    ${graftLeaves.toString()}
     ${patchSubs.toString()}`;
   workerUrl = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
   startWorker();
@@ -3555,7 +3628,8 @@ function run() {
   else setTimeout(() => {
     const out = planNarrowed(Planner, dex, input, Planner.plan({ ...input, dex }));
     const retry = !out.error && !out.result && !input.opts.buy ? Planner.plan({ ...input, dex, opts: { ...input.opts, buy: true, buyIV: [1], buyNat: [1] } }) : null;
-    gotResult(out, retry);
+    const own = repairBuys(Planner, dex, input, out, retry);
+    if (own) gotResult(own, null); else gotResult(out, retry);
   }, 0);
 }
 
@@ -4268,6 +4342,7 @@ function showResult(out, retry) {
     const o = planInput.opts, have = planInput.pool.some((p) => p.isDitto), canBuy = o.buy && (o.buyIV || []).length > 0;
     head += `<p class="muted small buy-none">"Use mostly Dittos" is on, but ${have || canBuy ? 'no Ditto partner works here without more breeds (a Ditto can\'t pass on the species, egg moves, the ability or a costume, and one bought has at most the 31s you ticked)' : `there's no Ditto in your Pokémon${boxOn() ? ' or box' : ''} and no "Any nature" GTL buy is ticked, so the plan has none to use`}.</p>`;
   }
+  if (out.repaired) head += `<p class="muted small buy-none">The search for a plan from your Pokémon alone ran out of steps, and the quicker one that may buy parents wanted to buy ${out.repaired === 1 ? 'one' : out.repaired}. ${out.repaired === 1 ? 'That spot was' : 'Those spots were'} planned again from your box, so nothing here is bought.</p>`;
   const filledN = out.filled || (retry && !out.result && retry.filled) || 0;
   if (filledN) head += `<p class="muted small buy-none">${filledN === 1 ? 'A Pokémon' : `${filledN} Pokémon`} from your box ${filledN === 1 ? 'fills a spot' : 'fill spots'} the plan would otherwise buy. The search only looks at your best 63, so ${filledN === 1 ? 'it was' : 'they were'} added after.</p>`;
   if (planInput && planInput.opts && planInput.opts.buy && !t.buys.length && !filledN)
