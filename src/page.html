@@ -3275,7 +3275,10 @@ let worker = null, workerUrl = null, busy = false, jobId = 0, timer = null;
 const SMALL_POOL = 24;
 function planNarrowed(Planner, dex, input, out) {
   if (out.error || out.result || !out.truncated || !input.small || !input.small.length) return out;
-  const idx = input.small, again = Planner.plan({ ...input, pool: idx.map((i) => input.pool[i]), dex });
+  // its own, smaller budget (Sean, 2026-12-17: a goal nobody can make waited 25 s here alone): still as much as
+  // the Build center's biggest check, so a build it found is found here too
+  const work = Math.min(input.opts.work, NARROW_WORK * 4 ** (input.deepLevel || 0));
+  const idx = input.small, again = Planner.plan({ ...input, opts: { ...input.opts, work }, pool: idx.map((i) => input.pool[i]), dex });
   if (!again.result) return out;
   // the plan's Pokémon point at the smaller list: point them back at the whole one
   (function fix(r) { const n = r.node; if (n.t === 'breed') { fix(n.a); fix(n.b); } else if (n.t === 'own' && n.p && Number.isInteger(n.p.i)) n.p = { ...n.p, i: idx[n.p.i] }; })(again.result);
@@ -3349,9 +3352,26 @@ function repairBuys(Planner, dex, input, out, retry) {
 // search work for planning one bought spot again from your Pokémon (repairBuys), for all of them together, and
 // how many tries in all (Sean's Excadrill: a 5x31 father took 7M, the whole goal runs out at 50M)
 const SUB_WORK = 20000000, SUB_TOTAL = 60000000, SUB_TRIES = 24;
+// Search work for the two second looks after the whole-box search finds nothing: the best 24 Pokémon
+// (planNarrowed), and the plan that may buy 1x31s. Both times 4 per "Check deeper" level, never more than the
+// first search had. A plan that buys 1x31s turns up fast when there is one (Sean's Excadrill), so the buying look
+// gets less; together they took 40 s of a 55 s "No plan found" before (6x31 Bold Eevee, 204 Pokémon).
+const NARROW_WORK = 24000000, RETRY_WORK = 20000000;
+function retryOpts(input) {
+  return { ...input.opts, buy: true, buyIV: [1], buyNat: [1], work: Math.min(input.opts.work, RETRY_WORK * 4 ** (input.deepLevel || 0)) };
+}
+// The worker says what it's doing once the first search found nothing, so the wait reads as progress.
+function planStage(k) {
+  if (!$('plan-status').querySelector('.spin')) return;
+  if ($('plan-load').classList.contains('deep')) return; // the deeper check's cover shows its timer instead
+  $('plan-load-sub').textContent = k === 'narrow' ? `No plan from the whole box yet. Taking a second look at your best ${SMALL_POOL}…` : 'Nothing from your Pokémon alone. Checking whether buying a parent helps…';
+}
 function startWorker() {
   worker = new Worker(workerUrl);
-  worker.onmessage = (e) => { busy = false; if (e.data.id !== jobId) return; if (e.data.patch) patched(e.data.subs); else gotResult(e.data.out, e.data.retry); };
+  worker.onmessage = (e) => {
+    if (e.data.stage) { if (e.data.id === jobId) planStage(e.data.stage); return; }
+    busy = false; if (e.data.id !== jobId) return; if (e.data.patch) patched(e.data.subs); else gotResult(e.data.out, e.data.retry);
+  };
   worker.onerror = () => { worker = null; busy = false; schedule(); };
 }
 try {
@@ -3360,15 +3380,20 @@ try {
     onmessage = (e) => {
       const d = e.data;
       if (d.patch) { postMessage({ id: d.id, patch: true, subs: patchSubs(Planner, dex, d) }); return; }
-      const out = planNarrowed(Planner, dex, d.input, Planner.plan({ ...d.input, dex }));
+      const first = Planner.plan({ ...d.input, dex });
+      // what it's doing now, for the loading cover, when the first search found nothing
+      const stage = (k) => { if (!d.noRetry) postMessage({ id: d.id, stage: k }); };
+      if (!first.error && !first.result && first.truncated && d.input.small && d.input.small.length) stage('narrow');
+      const out = planNarrowed(Planner, dex, d.input, first);
       let retry = null;
-      if (!d.noRetry && !out.error && !out.result && !d.input.opts.buy) retry = Planner.plan({ ...d.input, dex, opts: { ...d.input.opts, buy: true, buyIV: [1], buyNat: [1] } });
+      if (!d.noRetry && !out.error && !out.result && !d.input.opts.buy) { stage('buy'); retry = Planner.plan({ ...d.input, dex, opts: retryOpts(d.input) }); }
       const own = repairBuys(Planner, dex, d.input, out, retry);
       if (own) { postMessage({ id: d.id, out: strip(own), retry: null }); return; }
       postMessage({ id: d.id, out: strip(out), retry: retry && strip(retry) });
     };
     function strip(o) { return { error: o.error, result: o.result, truncated: o.truncated, timedOut: o.timedOut, narrowed: o.narrowed, repaired: o.repaired, calls: o.calls, tLine: o.tLine }; }
-    const SUB_WORK = ${SUB_WORK}, SUB_TOTAL = ${SUB_TOTAL}, SUB_TRIES = ${SUB_TRIES};
+    const SUB_WORK = ${SUB_WORK}, SUB_TOTAL = ${SUB_TOTAL}, SUB_TRIES = ${SUB_TRIES}, NARROW_WORK = ${NARROW_WORK}, RETRY_WORK = ${RETRY_WORK};
+    ${retryOpts.toString()}
     ${planNarrowed.toString()}
     ${repairBuys.toString()}
     ${graftLeaves.toString()}
@@ -3627,7 +3652,7 @@ function run() {
   if (worker) { busy = true; worker.postMessage({ id: jobId, input }); }
   else setTimeout(() => {
     const out = planNarrowed(Planner, dex, input, Planner.plan({ ...input, dex }));
-    const retry = !out.error && !out.result && !input.opts.buy ? Planner.plan({ ...input, dex, opts: { ...input.opts, buy: true, buyIV: [1], buyNat: [1] } }) : null;
+    const retry = !out.error && !out.result && !input.opts.buy ? Planner.plan({ ...input, dex, opts: retryOpts(input) }) : null;
     const own = repairBuys(Planner, dex, input, out, retry);
     if (own) gotResult(own, null); else gotResult(out, retry);
   }, 0);
@@ -4323,7 +4348,11 @@ function showResult(out, retry) {
       return;
     }
   } else if (out.truncated && !lockQuiet) {
-    head = out.timedOut
+    // a plan whose bought spots were planned again from the box (repairBuys): one calm note, not a warning plus
+    // an explanation (Sean, 2026-12-17)
+    head = out.repaired
+      ? `<div class="notice ok"><strong>Planned from your box only.</strong> The search for a plan from your Pokémon alone ran out of steps, and a quicker one wanted to buy ${out.repaired === 1 ? 'a parent' : `${out.repaired} parents`}. ${out.repaired === 1 ? 'That spot was' : 'Those spots were'} planned again from your box, so nothing here is bought. A shorter plan may exist: removing Pokémon you don't need lets the search look further${deepBtn()}.</div>`
+      : out.timedOut
       ? `<div class="notice"><strong>${deep.level ? 'Deeper check cut short too' : 'Search cut short'}.</strong> This plan works, but this device ran out of time before the search finished, so a shorter one may exist and another computer may show a different plan. Removing Pokémon you don't need speeds it up${deepBtn()}.</div>`
       : out.narrowed
       ? `<div class="notice"><strong>${deep.level ? 'Deeper check cut short too' : 'Search cut short'}.</strong> The search over your whole box ran out of steps before it found any plan, so this one comes from a second look at your best ${SMALL_POOL} Pokémon. It works and you get it every time, but a shorter one may exist. Removing Pokémon you don't need lets it look further${deepBtn()}.</div>`
@@ -4342,7 +4371,6 @@ function showResult(out, retry) {
     const o = planInput.opts, have = planInput.pool.some((p) => p.isDitto), canBuy = o.buy && (o.buyIV || []).length > 0;
     head += `<p class="muted small buy-none">"Use mostly Dittos" is on, but ${have || canBuy ? 'no Ditto partner works here without more breeds (a Ditto can\'t pass on the species, egg moves, the ability or a costume, and one bought has at most the 31s you ticked)' : `there's no Ditto in your Pokémon${boxOn() ? ' or box' : ''} and no "Any nature" GTL buy is ticked, so the plan has none to use`}.</p>`;
   }
-  if (out.repaired) head += `<p class="muted small buy-none">The search for a plan from your Pokémon alone ran out of steps, and the quicker one that may buy parents wanted to buy ${out.repaired === 1 ? 'one' : out.repaired}. ${out.repaired === 1 ? 'That spot was' : 'Those spots were'} planned again from your box, so nothing here is bought.</p>`;
   const filledN = out.filled || (retry && !out.result && retry.filled) || 0;
   if (filledN) head += `<p class="muted small buy-none">${filledN === 1 ? 'A Pokémon' : `${filledN} Pokémon`} from your box ${filledN === 1 ? 'fills a spot' : 'fill spots'} the plan would otherwise buy. The search only looks at your best 63, so ${filledN === 1 ? 'it was' : 'they were'} added after.</p>`;
   if (planInput && planInput.opts && planInput.opts.buy && !t.buys.length && !filledN)
@@ -8935,13 +8963,20 @@ function bcOpen(key, next, gtl) {
   const ivs = (next ? s.next.ivs : s.ivs).slice(), label = next ? s.next.label : s.label;
   // the ability picked on the card, else the one the role is about (Huge Power) when a Pokémon in the boxes has it
   const abil = !next && s.abil ? s.abil : bcHasAbility(s) ? s.ability : '', move = next ? '' : s.move;
+  // Opened while the card's recommended nature is still being checked (Sean, 2026-12-17): the card shows no nature
+  // yet, but it will in a few seconds, so the planner gets that nature now and plans it itself.
+  let nature = next ? '' : s.nature;
+  if (!next && !nature && !('nat' in (bc.pick.get(s0.key) || {}))) {
+    const rs = bcRecState(s0);
+    if (rs && (!rs.r || rs.r.pending)) nature = rs.rec; // (one that failed at this goal stays off)
+  }
   const wasUseBox = state.useBox, wasBuys = normalizeBuys(state.buys);
   state.useBox = true; state.shared = null;
   // a plan that buys, or the GTL version: every row of the buy grid ticked, as in the card's check
   if (gtl || (!next && s.bought)) { const z = bcSizes(); state.buys = { p: [1, 2, 3].map((k) => z.includes(k)), n: [1, 2, 3].map((k) => z.includes(k)) }; }
   // The ability the build is about goes into the goal when a Pokémon in the boxes can pass it on.
-  startGoal({ species: bcBase(s), ivs, gender: 'A', nature: next ? '' : s.nature, ability: abil, wantMoves: !!move, moves: move ? [move] : [], costume: s.costume || '' }, [], [],
-    `Loaded ${[next ? '' : s.nature, bcName(s), label].filter(Boolean).join(' ')}${[abil, move].filter(Boolean).length ? ` with ${[abil, move].filter(Boolean).join(' and ')}` : ''} from the Build center. The plan uses the Pokémon in your box${gtl ? ' and buys parents on the GTL where that saves a breed (the ticks under Buy parents on the GTL)' : ''}.`);
+  startGoal({ species: bcBase(s), ivs, gender: 'A', nature, ability: abil, wantMoves: !!move, moves: move ? [move] : [], costume: s.costume || '' }, [], [],
+    `Loaded ${[nature, bcName(s), label].filter(Boolean).join(' ')}${[abil, move].filter(Boolean).length ? ` with ${[abil, move].filter(Boolean).join(' and ')}` : ''} from the Build center. The plan uses the Pokémon in your box${gtl ? ' and buys parents on the GTL where that saves a breed (the ticks under Buy parents on the GTL)' : ''}.`);
   const undo = undoFn;
   undoFn = undo && (() => { state.useBox = wasUseBox; state.buys = wasBuys; undo(); renderUseBox(); renderMons(); });
   renderUseBox(); renderMons(); renderPrices(); changed();
