@@ -1,6 +1,7 @@
 """The item icons: the six power items (braces), the Everstone and the nine incenses, and the held items on
 build cards (data/item-icons.png, symbols #hi-N in data/item-icons.json order), and the balls on the Catch
-rate tab (data/ball-icons.png, symbols #ball-<key>).
+rate tab (data/ball-icons.png, symbols #ball-<key>), and the game's horde icons for the Pokédex tab
+(data/horde-icons.png: horde_3x and horde_5x cut from the client's data/sprites/atlas/main.png, symbols #horde-3, #horde-5).
 
 They are PokeMMO's own icons (the Black/White item icons the game shows), taken from a ROM by
 src/build-breeding-icons.py into data/breeding-items.png: one row of 24x24 cells. build.py puts symbols()
@@ -26,6 +27,8 @@ SHEET = os.path.join(DATA, 'breeding-items.png')
 HELD = os.path.join(DATA, 'item-icons.png')
 # the balls on the Catch rate tab (src/build-ball-icons.py): symbols #ball-<key>, keys as in src/catch.js
 BALL_SHEET = os.path.join(DATA, 'ball-icons.png')
+# the Pokédex tab's horde marks, PokeMMO's own (main.atlas horde_3x at 609,123 and horde_5x at 635,123, 24x24 each)
+HORDE_SHEET = os.path.join(DATA, 'horde-icons.png')
 BALLS = ['poke', 'great', 'ultra', 'master', 'safari', 'net', 'dive', 'nest', 'repeat', 'timer', 'luxury', 'premier',
          'dusk', 'heal', 'quick', 'cherish', 'lure', 'level', 'moon', 'heavy', 'fast', 'friend', 'love', 'dream']
 
@@ -93,7 +96,7 @@ def symbols():
     """Every icon as a <symbol>, in one hidden <svg> to put in the page once."""
     w = _read_png(HELD)[0]
     parts = (_symbols(SHEET, [f'it-{n}' for n in NAMES]) + _symbols(HELD, [f'hi-{k}' for k in range(w // CELL)])
-             + _symbols(BALL_SHEET, [f'ball-{k}' for k in BALLS]))
+             + _symbols(BALL_SHEET, [f'ball-{k}' for k in BALLS]) + _symbols(HORDE_SHEET, ['horde-3', 'horde-5']))
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">'
             + ''.join(parts) + '</svg>')
 

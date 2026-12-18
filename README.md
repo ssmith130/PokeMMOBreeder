@@ -11,7 +11,7 @@ breeds: which parents to pair, what each one holds, which gender to pay for, and
 
 **Use it at [smearguru.org](https://smearguru.org).**
 
-![The planner with an Adamant 5×31 Shuppet opened from the Build center: the goal on the left, the 9-breed plan from the Pokémon in two boxes and its cost on the right](docs/screenshot.png)
+![The planner with the five tabs (Breeding planner, My box, Build center, Catch rate, Encounters) and the Take the tour button: common builds on the left, and on the right a 5-breed plan for an Adamant 6×31 Dratini from the box, its cost by item, and the Eggs tray with the first egg in the Daycare](docs/screenshot.png)
 
 ## A quick look
 
@@ -21,13 +21,22 @@ breeds: which parents to pair, what each one holds, which gender to pay for, and
 | **Events: Christmas raids** | **My box with IV stats** |
 | <img src="docs/screens/events.webp" width="400" alt="The Events tab: a Christmas event raids bar, a chip for each raid boss with its stars, and support and weather builds marked with how many raids use them"> | <img src="docs/screens/my-box.webp" width="400" alt="A 60-spot PC box with shiny stars, hidden-ability diamonds and 31 counts; the 3×31 bar of the IV stats chart is picked, so the twelve 3×31 Pokémon are lit up and the rest dimmed; rough worth below"> |
 
+| **Catch rate** | **Encounters** |
+| <img src="docs/screens/catch-rate.webp" width="400" alt="The Catch rate tab for a level 30 Gible at 1 HP and asleep: Ultra Ball is the best ball at 70% a throw, and every ball is listed with its chance, how many throws make it 90% sure and the cost of a catch"> | <img src="docs/screens/encounters.webp" width="400" alt="The Encounters tab: PokeMMO's game clock at 9:20 in the morning in Winter, when day and night start in your own time, and Clefairy's wild locations for Winter with the morning column lit up, Mt. Moon's rows opened floor by floor and the game's horde icon on the hordes"> |
+
 ![The Build center: one card per species line, best first, each with its goal, breeds, cost, the box Pokémon it uses and nature and ability dropdowns](docs/screens/build-center.webp)
 
 
 ## Features
 
 - **Fewest breeds or lowest cost.** The planner tries the ways your Pokémon can be paired and picks the
-  shortest plan, or the cheapest one if you'd rather.
+  shortest plan, or the cheapest one if you'd rather. A Fewest breeds plan also checks the cheapest plan in the
+  background and, when it's at least $1,000 cheaper, says "Lowest cost saves $X with one more breed" with a button
+  to switch.
+- **Tour and help notes.** A first visit starts a short tour of the site (skip it, or replay it any time with
+  "Take the tour" by the theme switch or at the bottom of the page). Every panel has a "?" that explains it, with
+  a short looping clip of that part of the site in use: point at it to peek, click to keep it open, click the clip
+  to make it bigger. The clips are `public/help/<key>.mp4` (854×480, 60 fps), loaded only when a note opens.
 - **Every item spelled out.** Each parent's Power item or Everstone, the gender picks, incense babies, and
   Pokémon worth buying from the GTL when yours can't make the goal on their own.
 - **Buy parents to skip breeds.** Under "Buy parents on the GTL", tick which parents the plan may buy: 1×31, 2×31
@@ -61,6 +70,9 @@ breeds: which parents to pair, what each one holds, which gender to pay for, and
   using your own), and the plan with the lowest cost plus worth used up wins (`opts.protect`, pool items'
   `worth`). It only changes which of your Pokémon a plan uses and how, so a Pokémon that already fits a step
   is still used as is rather than bred again.
+  "Use mostly Dittos" (beside it) picks a Ditto partner over a male wherever that takes no more breeds, so there
+  are fewer gender picks and your own males stay free (`opts.ditto`); it never adds a breed.
+  "Don't use my Pokémon with" (2×31 or more, up to 6×31) keeps your best Pokémon out of every plan, from the box and the list.
   When a search is cut short, "check deeper" runs it again with 4, 16 or 64 times the work (and a longer
   clock, up to 5 minutes) for the same Pokémon and goal; changing anything goes back to the usual search.
   A plan, once made, is locked for its goal, prices and options (kept in this browser, the last 8 goals): changing
@@ -71,6 +83,13 @@ breeds: which parents to pair, what each one holds, which gender to pay for, and
   "Mark as obtained" still plan again.
 - **Step by step or as a tree.** Tick breeds off as you go, and the planner shows what is ready to breed next.
   The tree pops out full screen.
+- **Use a different Pokémon.** The round arrows on a parent from your box or list take it out of the plan: another
+  Pokémon that fits takes its spot (lit up), or just that spot is planned again. "Undo" brings the old plan back,
+  and "Left out of this plan" lists the Pokémon you swapped out, each with a × to let it back in. Swaps are kept per
+  goal (localStorage `pokemmo-breeding-skips`), so changing prices keeps them.
+- **Share a plan.** "Copy link" by the Breeding plan heading makes a `smearguru.org/#p=…` link that carries the plan
+  itself and the Pokémon in it, so a friend sees the same plan without having your Pokémon. Theirs opens with a
+  "Plan from a link" bar and a button to plan it with their own Pokémon instead.
 - **Eggs, then hatched.** Each breed has two ticks: **Egg** when you leave the parents at the Daycare (its parents
   leave your box, and the breeds that made them count as hatched) and **Hatched** when the egg hatches. Eggs on the
   way are listed in an "Eggs" tray above the steps, each with its breed number, what it'll hatch as and a Hatched
@@ -84,6 +103,9 @@ breeds: which parents to pair, what each one holds, which gender to pay for, and
   of the plan is redone from the Pokémon you have now (the hatched breeds become "you hatched it" cards, eggs still
   in the Daycare become "your egg, not hatched yet" cards with their own Hatched button, and the Pokémon used to
   breed them stay out). Undo above the plan, or Clear checkmarks, goes back.
+- **It hatched!** Ticking Hatched on the last breed opens a little celebration: the egg pops, your new Pokémon hops
+  out with its IVs, nature, ability and egg moves, how many breeds and roughly how much it took, and buttons to see it
+  in My box or copy it for Discord (with a link so friends can plan their own).
 - **Egg moves and TMs.** It plans who has to know each egg move, or lets you teach it with a TM instead.
 - **Start from a build.** A folding panel above the goal with three tabs: Common builds, Competitive sets and Events.
   Each build is a card (a stripe in its types' colours, nature and item chips, the IVs it needs); clicking one opens
@@ -113,6 +135,12 @@ breeds: which parents to pair, what each one holds, which gender to pay for, and
   Primary type, Catch Date and Name (the first picked decides the order, the next breaks ties, each can be flipped),
   then Sort this box or all of them, with Undo. Catch date is when a Pokémon went into the box on the site; level is
   optional (set in the editor, read off the game's panel or a "Level:" line, 1 for hatched Pokémon).
+  The search bar above the box finds Pokémon in all your boxes by species, egg group, move, ability or nature, with
+  quick buttons for ♀, ♂, Shiny, Alpha, Hidden ability, Egg moves and a number of 31s; matches stay lit and the rest
+  dim, and it jumps to the first box with a match. "Icons Gen 5 | Gen 7" in the box heading switches every Pokémon
+  icon on the site between the DS-era icons PokeMMO's box uses by default and the newer Gen 7 ones (Gen 7 unless
+  you pick Gen 5; the Gen 5 icons come from a Black/White ROM by `src/build-gen5-icons.py`, their shiny colours are
+  an approximation).
   Under the box, IV stats show the average IV total and how many Pokémon have 0×31 up to 6×31, for this box or all
   of them; Copy stats puts that on the clipboard as a few lines of text to paste in Discord. Hovering over a bar
   lights up those Pokémon in the box and dims the rest; clicking (or tapping) it keeps them lit until you click it
@@ -172,7 +200,7 @@ breeds: which parents to pair, what each one holds, which gender to pay for, and
   Logic: `Planner.eggOdds` in `src/planner.js`.
 - **25+ is good enough.** A tick by the goal's IVs turns its 31s into 25s (in exact numbers). An egg never comes out
   below the lower parent, so two parents with 25+ pass 25+ on without a brace, and plans need fewer braces.
-- **Links you can paste.** The tab is in the address (`#planner`, `#box`, `#builds`), so a link can open a tab and
+- **Links you can paste.** The tab is in the address (`#planner`, `#box`, `#builds`, `#catch`, `#encounters`; old `#dex` links still work), so a link can open a tab and
   Back moves between tabs. "Copy link for this setup" (under Saved builds) and "Copy link" under the box make a link
   with the code after the # (`smearguru.org/#b=PMB2…` for a build, `#x=PMBX2…` for a box). A build link opens the
   build in the planner (Save keeps it, Undo goes back); a box link offers to add the box, with its name, as a new
@@ -225,6 +253,25 @@ breeds: which parents to pair, what each one holds, which gender to pay for, and
   for each turn of the fight with the odds of having caught it by then. Catch rates are the PokeMMO wiki's own data
   (starter evolutions 30 and 15, the Beldum line 25/20/15, the roaming legendaries 5, every alpha 10 and the level 100
   alpha Tyranitar 3). See [Catch rate](#catch-rate).
+- **Encounters.** A fifth tab (Wild on phones) shows where each Pokémon lives in the wild the way the game's Pokédex
+  does (Wild Locations): kind of encounter, region, area, levels and the chance in the morning, day and night, for each season,
+  with the time of day it is now lit up. It also shows PokeMMO's game clock (4x real time on UTC, so a game day is
+  6 real hours), when morning, day and night start in your own time, the season and when it changes, and "Out to
+  shiny hunt": every Pokémon in hordes (or any wild encounter) for the current season and a time of day, by region
+  or filtered by Pokémon or place; a card opens that Pokémon's locations. Its catch rate links to the Catch rate tab.
+  **By place** turns it round: pick any route, cave, water or other area (or press an area in a Pokémon's table) to
+  see every Pokémon there, with the area's floors or parts listed. A tick shows horde chances out of 100% (the game
+  counts them out of every encounter, where a spot's hordes add up to 5%).
+  Caves and other areas with floors or parts are one row like in the game; a row's "3 floors" button (or the Show
+  each floor tick) lists each floor with its own levels and chances, and By place can show a single floor.
+  Hordes of 3 and 5 carry the game's own horde icons. Altering Cave, which the server fills at random every game day,
+  says so and counts down to its next change instead of listing Pokémon that can't be known.
+  **More filters** under Out to shiny hunt narrow the list by how you meet it (grass, caves, surfing, any rod or one
+  rod, Headbutt, Rock Smash, Honey Trees…), horde size (only 3s or only 5s), the EVs it gives (most first, for EV
+  training), egg group, ability (Synchronize leads; hidden ones marked) or what it can hold in the wild. Every card
+  shows its EV yield. **+ Add to box** (or the + by a Pokémon in By place) starts a My box spot for one you caught.
+- **Where to catch it.** A Pokémon the plan buys on the GTL, and a Build center card that is short of parents, link
+  to "Where to catch …" on the Encounters tab (its own species, or the first of its line you can meet in the wild).
 - **Works anywhere.** Phone-friendly, light and dark themes, and it can be added to your home screen like
   an app. Nothing to sign up for, and what you enter stays in your browser.
 
@@ -303,7 +350,12 @@ Every push to `main` builds the site and publishes it to GitHub Pages
 | `src/catch.js` | The Catch rate tab's maths: the catch formula, every ball's rule and the best ball each turn. Also runs in Node. |
 | `data/catch.json` | PokeMMO's catch rates (from the wiki), weights, alpha catch rates and which lines have alphas. See [Catch rate](#catch-rate). |
 | `test/catch.test.js` | Checks for the catch maths (`node test/catch.test.js`). |
+| `src/dex.js` | The Encounters tab's game clock, season and wild location lookups. Also runs in Node. |
+| `data/dex.json` | Wild locations by dex number, plus each wild Pokémon's EV yield and held items (`info`), made by `python3 src/extract-dex.py <monster.json>` from [PokeMMO Hub](https://github.com/PokeMMO-Tools/pokemmo-hub)'s `src/data/pokemmo/monster.json`, folded into one row per area like the game's Pokédex. |
+| `data/horde-icons.png` | PokeMMO's own horde icons (3 and 5 Pokémon in a cluster) for the Encounters tab, cut from the client's `data/sprites/atlas/main.png` (`horde_3x` and `horde_5x` in `main.atlas`); `src/items.py` turns them into `#horde-3` and `#horde-5` symbols. |
+| `test/dex.test.js` | Checks for the clock, the seasons and that Clefairy's rows match the game (`node test/dex.test.js`). |
 | `docs/screenshot.png`, `docs/screens/` | The screenshots in this README (taken from a local build in the dark theme). |
+| `public/help/` | The short clips the "?" help notes play, one per note (`<key>.mp4`, the key is the button's `data-help`). Recorded from a local build with Playwright frame by frame; record them again when the part of the site they show changes. |
 | `data/presets.json` | The competitive sets, one per line, for editing by hand. Each set has its StratDex `source` and `basis`; `"verified": true` only for written StratDex sets. |
 | `test/presets.test.js` | Checks every competitive set against the species data (`node test/presets.test.js`). |
 | `data/events.json` | Seasonal event raid builds (Christmas), one per line: the event's text, its raid bosses and the builds for them. See [Event builds](#event-builds). |
@@ -471,6 +523,8 @@ this site under the SIL Open Font License. Gender selection, brace and incense p
 [PokeMMO wiki](https://pokemmo.shoutwiki.com/), the Everstone price from the GTL in December 2026, the Ditto prices and the egg group and stat factors
 from players' posts on the PokeMMO forums (2023-2026); the other
 prices are estimates you can edit. The rules were checked against PokeMMO sources in November 2026.
+Wild locations, EV yields and held items on the Encounters tab come from [PokeMMO Hub](https://github.com/PokeMMO-Tools/pokemmo-hub)'s copy of the
+PokeMMO client data (December 2026); the clock and season rules from [PikaMMO](https://www.pikammo.fr/Pokemmo/en/tools/heure).
 
 Pokémon and its sprites are © Nintendo, Game Freak and The Pokémon Company. This is an unofficial fan
 tool, not affiliated with PokeMMO.
