@@ -96,4 +96,16 @@ t('filters: method, horde size, EVs and held items', () => {
   assert.deepStrictEqual(Dex.items(data, 63), ['TwistedSpoon']);      // Abra
   assert.strictEqual(Object.keys(data.info).length, Object.keys(data.mons).length);
 });
+t('Shiny Wars 2026 tiers: a whole line shares one, a named Pokémon keeps its own', () => {
+  assert.strictEqual(Dex.tier(data, 6), 0);        // Charizard, from Charmander
+  assert.strictEqual(Dex.tier(data, 172), 5);      // Pichu, from Pikachu
+  assert.strictEqual(Dex.tier(data, 237), 0);      // Hitmontop, from Tyrogue
+  assert.strictEqual(Dex.tier(data, 291), 2);      // Ninjask, from Nincada
+  assert.strictEqual(Dex.tier(data, 292), 0);      // Shedinja is named in tier 0
+  assert.strictEqual(Dex.tier(data, 29), 6);       // Nidoran (F)
+  assert.strictEqual(Dex.tier(data, 32), 5);       // Nidoran (M)
+  assert.strictEqual(Dex.tier(data, 150), null);   // Mewtwo: untiered
+  assert.strictEqual(Dex.tierPoints(data, 3), 30);
+  assert.strictEqual(require('../data/shiny-wars-2026.json').tiers.flat().length, 282);   // the chart's names
+});
 console.log(n, 'dex tests passed');

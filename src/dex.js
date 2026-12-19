@@ -99,6 +99,9 @@ const Dex = (() => {
   // EVs a Pokémon gives when beaten (HP, Atk, Def, SpA, SpD, Spe) and what it can hold in the wild.
   const evs = (data, num) => { const i = data.info && data.info[num]; return i ? [...i[0]].map(Number) : [0, 0, 0, 0, 0, 0]; };
   const items = (data, num) => { const i = data.info && data.info[num]; return (i && i[1]) || []; };
+  // Shiny Wars 2026 tier (0 best, 7 lowest) and its points, or null for a Pokémon the chart leaves out
+  const tier = (data, num) => { const t = data.tiers && data.tiers[num]; return t == null ? null : t; };
+  const tierPoints = (data, t) => (t == null || !data.tierInfo ? null : data.tierInfo.points[t]);
   // size: 3 or 5 keeps only hordes of that size; kind: an encounter kind (see kindIs)
   function available(data, seasonIndex, period, { hordes = false, region = '', hordes100 = false, kind = '', size = 0 } = {}) {
     const out = [];
@@ -117,6 +120,6 @@ const Dex = (() => {
     }
     return out.sort((a, b) => a.num - b.num);
   }
-  return { SEASONS, PERIODS, FLAG_NAMES, SPEED, ROTATING, RODS, clock, nextGameDay, season, locations, atPlace, places, available, isWild, kindIs, evs, items, cellText, cellHigh };
+  return { SEASONS, PERIODS, FLAG_NAMES, SPEED, ROTATING, RODS, tier, tierPoints, clock, nextGameDay, season, locations, atPlace, places, available, isWild, kindIs, evs, items, cellText, cellHigh };
 })();
 if (typeof module !== 'undefined') module.exports = Dex;

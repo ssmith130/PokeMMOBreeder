@@ -1,6 +1,6 @@
 """Builds data/dex.json (the Pokédex tab's wild locations) from PokeMMO Hub's monster.json.
 
-    python3 src/extract-dex.py path/to/monster.json
+    python3 src/extract-dex.py path/to/monster.json [data/shiny-wars-2026.json]
 
 monster.json is src/data/pokemmo/monster.json in github.com/PokeMMO-Tools/pokemmo-hub (game data dumped
 from the PokeMMO client, one entry per floor or part of an area, per season). The game's Pokédex
@@ -26,6 +26,11 @@ Output (kept small, it is inlined into the page):
   info:    { dex number: [EVs, items] } for every Pokémon met in the wild, for the Encounters filters:
            EVs the six EVs it gives when beaten as a string ("000002" = 2 Speed, HP Atk Def SpA SpD Spe),
            items what it can hold in the wild (the game's names, without the hub's "(Bug)"/"(EVO)" notes)
+  tiers:   { dex number: Shiny Wars tier 0-7 } from data/shiny-wars-2026.json (the event's tier chart names one
+           Pokémon per evolution line; every Pokémon of the line gets its tier, babies included, but a Pokémon the
+           chart names itself keeps its own: Shedinja is tier 0, the rest of Nincada's line tier 2). Pokémon the
+           chart leaves out (legendaries, mythicals) are untiered and not listed.
+  tierInfo: { source, points per tier }
 """
 import json
 import re
@@ -56,8 +61,45 @@ def part_order(name):
     return (2 if name.startswith('Room ') else 3, 0, nat)
 
 
-def main(path):
+# the chart's names that differ from the game data's
+TIER_NAMES = {'Nidoran [M]': 'Nidoran\u2642', 'Nidoran [F]': 'Nidoran\u2640'}
+
+
+def shiny_tiers(mons, path):
+    chart = json.load(open(path, encoding='utf-8'))
+    ids = {m['name']: m['id'] for m in mons if m['id'] <= 649}
+    tier, named = {}, set()
+    for t, names in enumerate(chart['tiers']):
+        for n in names:
+            i = ids[TIER_NAMES.get(n, n)]
+            tier[i] = t
+            named.add(i)
+    edges = [(m['id'], e['id']) for m in mons if m['id'] <= 649 for e in m.get('evolutions') or [] if e['id'] <= 649]
+    # down the line first (Charmander's tier to Charmeleon and Charizard), then up to babies (Pikachu's to Pichu)
+    for down in (True, False):
+        changed = True
+        while changed:
+            changed = False
+            for a, b in edges:
+                src, dst = (a, b) if down else (b, a)
+                if src in tier and dst not in tier and dst not in named:
+                    tier[dst] = tier[src]
+                    changed = True
+    return {str(i): t for i, t in sorted(tier.items())}, {'source': chart['source'], 'points': chart['points']}
+
+
+# Area names the hub's data spells oddly, as the game shows them
+AREA_NAMES = {"Diglett'S Cave": "Diglett's Cave", 'Cave Of Origin': 'Cave of Origin', 'SLOWPOKE Well': 'Slowpoke Well'}
+
+
+def main(path, tiers_path='data/shiny-wars-2026.json'):
     mons = json.load(open(path, encoding='utf-8'))
+    for m in mons:
+        for l in m.get('locations') or []:
+            name = l['location_name']
+            if name in AREA_NAMES:
+                l['location_name'] = AREA_NAMES[name]
+                l['location_name_full'] = AREA_NAMES[name] + l['location_name_full'][len(name):]
     # The parts (floors, rooms, sides) of each area, and what the hordes of each part add up to.
     parts, horde_sum = {}, {}
     for m in mons:
@@ -74,12 +116,13 @@ def main(path):
     # Each part's short name ("B1F", "main" for the area itself). Some areas have rooms the data gives one
     # name (Seafloor Cavern, the Johto Safari Zone's zones, Relic Castle's B3F rooms): those are numbered in
     # id order, "Room 1", "Room 2" or "B3F #1", "B3F #2", so every room still gets its own row.
+    # Rooms the data calls "???" (Lost Cave, Turnback Cave) count as unnamed: "Room 1", "Room 2"...
     pid_name, area_parts = {}, {}
     ids = {}
     for m in mons:
         for l in m.get('locations') or []:
             key = (l['region_name'], l['location_name'])
-            ids.setdefault(key, {})[l['location_id']] = l['location_name_full'][len(l['location_name']):].strip(' ()') or 'main'
+            ids.setdefault(key, {})[l['location_id']] = l['location_name_full'][len(l['location_name']):].strip(' ()').replace('???', '') or 'main'
     for key, by_id in ids.items():
         same = {}
         for pid in sorted(by_id):
@@ -193,8 +236,9 @@ def main(path):
         info[k] = [evs, items] if items else [evs]
     data = {'source': 'PokeMMO Hub (github.com/PokeMMO-Tools/pokemmo-hub), dumped from the PokeMMO client',
             'regions': REGIONS, 'kinds': kinds, 'places': places, 'mons': out, 'info': info}
+    data['tiers'], data['tierInfo'] = shiny_tiers(mons, tiers_path)
     sys.stdout.write(json.dumps(data, ensure_ascii=False, separators=(',', ':')))
 
 
 if __name__ == '__main__':
-    main(sys.argv[1])
+    main(*sys.argv[1:3])

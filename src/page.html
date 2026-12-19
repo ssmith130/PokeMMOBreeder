@@ -828,6 +828,8 @@ header.top p.alpha-note { color: var(--ink); font-size: 13.5px; }
 /* five tabs (Encounters made it five): tighter still, so they stay on one row down to 360 px */
 @media (max-width: 440px) { .view-tab { padding: 8px 7px 9px; font-size: 14.5px; gap: 4px; } }
 @media (max-width: 374px) { .view-tab { padding: 8px 5px 9px; font-size: 13px; gap: 3px; } .view-tab .count { font-size: 10.5px; padding: 0 5px; } }
+/* the smallest phones: room for a 4-digit My box count without "Wild" dropping to a second row */
+@media (max-width: 340px) { .views { gap: 1px; } .view-tab { padding: 8px 4px 9px; } .view-tab .count { padding: 0 4px; } }
 .view-pane { display: grid; gap: 20px; min-width: 0; }
 /* My box: a PC box like the game's, a grid of box icons with the box name and arrows above it */
 .box-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -1308,12 +1310,22 @@ h2 > .hlp, h3 > .hlp { vertical-align: 0.2em; }
 /* the + is drawn, not typed: a text + sits on the font's baseline, a pixel or two below the middle of the box */
 .dx-add svg { width: 10px; height: 10px; display: block; }
 .dx-add:hover, .dx-add:focus-visible { color: var(--accent); border-color: var(--accent); }
-@media (max-width: 374px) { .dx-mon-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; } .dx-add { width: 26px; height: 20px; } }
+@media (max-width: 440px) { .dx-mon-cell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; } .dx-add { width: 26px; height: 20px; } }
 .dx-go { display: inline-flex; align-items: center; gap: 4px; }
 .dx-go.small { font-size: 12.5px; margin-top: 4px; }
 .card.buy .dx-go { display: flex; width: max-content; }
 .dx-pin { width: 11px; height: 13px; flex: none; }
 .bc-catch { margin-top: 2px; }
+/* Shiny Wars tiers, coloured like the event's chart */
+.dx-tier { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 4px; font-size: 10.5px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; vertical-align: 1px; color: #fff; background: #7b8794; white-space: nowrap; }
+.dx-t0 { background: #c9353b; } .dx-t1 { background: #8a4fc7; } .dx-t2 { background: #b35a14; } .dx-t3 { background: #8f7000; }
+.dx-t4 { background: #2b8547; } .dx-t5 { background: #4b56c4; } .dx-t6 { background: #2479b8; } .dx-t7 { background: #66717c; }
+#dx-info .dx-tier { font-size: 11.5px; padding: 2px 7px; margin-left: 0; }
+.dx-card-name { display: flex; align-items: center; flex-wrap: wrap; }
+.dx-nm { display: inline-flex; align-items: center; white-space: nowrap; }
+.dx-nm .dx-tier { margin-left: 5px; }
+@media (max-width: 600px) { .dx-nm { flex-wrap: wrap; white-space: normal; gap: 2px 4px; } .dx-nm .dx-tier { margin-left: 0; font-size: 9.5px; padding: 0 4px; } }
+.dx-sort select { min-width: 140px; }
 /* Encounters tab: game clock, wild locations like the game's Pokédex, and what's out to shiny hunt */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .dx-ic { display: inline-flex; flex: none; } .dx-ic svg { width: 16px; height: 16px; }
@@ -1338,7 +1350,7 @@ h2 > .hlp, h3 > .hlp { vertical-align: 0.2em; }
 .dx-num { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
 .dx-types { display: inline-flex; gap: 4px; }
 .dx-type { font-size: 11.5px; border: 1px solid var(--line-strong); border-radius: 999px; padding: 0 8px; color: var(--muted); }
-@media (max-width: 600px) { .dx-pick { grid-template-columns: 64px minmax(0, 1fr); } .dx-spr { width: 64px; height: 49px; } .dx-info { grid-column: 1 / -1; padding-bottom: 0; } }
+@media (max-width: 600px) { .dx-pick { grid-template-columns: 64px minmax(0, 1fr); } .dx-spr { width: 64px; height: 49px; } .dx-spr .spr { --s: 1.5 !important; } .dx-info { grid-column: 1 / -1; padding-bottom: 0; } }
 .dx-seasons { display: flex; flex-wrap: wrap; gap: 6px; }
 .dx-season-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-strong); background: var(--surface); border-radius: 999px; padding: 5px 12px 5px 9px; font-size: 13.5px; cursor: pointer; color: var(--muted); }
 .dx-season-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
@@ -1361,11 +1373,11 @@ h2 > .hlp, h3 > .hlp { vertical-align: 0.2em; }
 @media (max-width: 600px) {
   .dx-tbl { font-size: 13px; } .dx-tbl th, .dx-tbl td { padding: 6px 5px; }
   .dx-tbl .dx-reg, .dx-tbl .dx-kind { display: none; } .dx-reg-sm { display: block; font-size: 11.5px; color: var(--muted); }
-  .dx-reg-sm .dx-horde { margin-left: 4px; }
+  .dx-reg-sm .dx-horde { margin-left: 4px; } .dx-reg-sm .dx-horde .item-ic { margin: 0; }
   .dx-tbl .dx-area { white-space: normal; text-align: left; min-width: 96px; }
   .dx-tbl th .dx-ic { display: none; } .dx-tbl th .dx-now-tag { display: block; margin: 2px auto 0; width: max-content; }
 }
-@media (max-width: 374px) { .dx-l { display: none; } .dx-s { display: inline; } .dx-tbl { font-size: 12.5px; } .dx-tbl th, .dx-tbl td { padding: 6px 2px; } .dx-tbl .dx-area { min-width: 80px; padding-left: 6px; } .dx-wrap { margin: 0 -10px; } .dx-tbl .dx-t { width: auto; } .dx-tbl th { font-size: 12px; } }
+@media (max-width: 390px) { .dx-l { display: none; } .dx-s { display: inline; } .dx-tbl { font-size: 12.5px; } .dx-tbl th, .dx-tbl td { padding: 6px 2px; } .dx-tbl .dx-area { min-width: 80px; padding-left: 6px; } .dx-wrap { margin: 0 -10px; } .dx-tbl .dx-t { width: auto; } .dx-tbl th { font-size: 12px; } }
 .dx-empty { margin: 0; }
 .dx-line { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .dx-chip { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); padding: 2px 10px 2px 4px; cursor: pointer; font-size: 13.5px; }
@@ -1388,6 +1400,7 @@ h2 > .hlp, h3 > .hlp { vertical-align: 0.2em; }
 .dx-floors-pick .seg { flex-wrap: wrap; }
 #dx-floor-sel { width: auto; min-width: 140px; }
 .dx-fl-btn { margin-left: 8px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); padding: 0 8px; font-size: 11.5px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.dx-nw { white-space: nowrap; }
 .dx-fl-btn::after { content: ' ▾'; }
 .dx-fl-btn[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
 .dx-fl-btn[aria-expanded="true"]::after { content: ' ▴'; }
@@ -1401,7 +1414,7 @@ h2 > .hlp, h3 > .hlp { vertical-align: 0.2em; }
 .dx-wrap + .dx-rot { margin: 10px 0 0; }
 .dx-rot-next { white-space: nowrap; font-weight: 600; }
 @media (max-width: 480px) { .dx-rot-next { white-space: normal; } }
-@media (max-width: 600px) { .dx-fl-of { display: none; } .dx-fl-btn { margin: 2px 0 0; display: block; } .dx-tbl tr.dx-fl .dx-area { padding-left: 12px; } }
+@media (max-width: 600px) { .dx-fl-of, .dx-fl-s1 { display: none; } .dx-fl-btn { margin: 2px 0 0; display: block; } .dx-tbl tr.dx-fl .dx-area { padding-left: 12px; } }
 .dx-place-pick .dx-info b { font-size: 20px; }
 .dx-parts { flex-basis: 100%; font-size: 12.5px; color: var(--muted); }
 .dx-opts { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; justify-content: space-between; }
@@ -1412,7 +1425,7 @@ h2 > .hlp, h3 > .hlp { vertical-align: 0.2em; }
 .dx-mon-btn { display: inline-flex; align-items: center; gap: 6px; }
 .dx-mon-btn > span { display: grid; }
 @media (max-width: 600px) { .dx-place-pick { grid-template-columns: minmax(0, 1fr); } .dx-tbl .dx-mon-col { white-space: normal; } .dx-tbl-place .dx-mon-btn .spr { display: none; } }
-@media (max-width: 374px) { .dx-tbl-place { font-size: 12px; } .dx-tbl-place .dx-mon-col { padding-left: 6px; } }
+@media (max-width: 390px) { .dx-tbl-place { font-size: 12px; } .dx-tbl-place .dx-mon-col { padding-left: 6px; } }
 .dx-all { grid-column: 1 / -1; justify-self: center; }
 @media (max-width: 600px) { .dx-hunt { grid-template-columns: minmax(0, 1fr); } }
 </style>
@@ -1874,6 +1887,7 @@ try { const t = localStorage.getItem('pokemmo-breeding-theme'); if (t === 'light
       <div class="dx-hunt-bar">
         <div class="seg" role="group" aria-label="Encounters"><button type="button" data-dx-hunt="horde">Hordes</button><button type="button" data-dx-hunt="all">Every wild encounter</button></div>
         <div class="seg" role="group" aria-label="Time of day" id="dx-hunt-time"></div>
+        <label class="f dx-sort">Sort by<select id="dx-sort"><option value="">Dex number</option><option value="tier">Shiny Wars tier</option><option value="chance">Best chance</option></select></label>
         <label class="f dx-region">Region<select id="dx-region"><option value="">All regions</option><option>Kanto</option><option>Johto</option><option>Hoenn</option><option>Sinnoh</option><option>Unova</option></select></label>
         <input type="text" id="dx-hunt-q" class="dx-hunt-q" placeholder="Filter: Pokémon or place" aria-label="Filter the list by Pokémon or place" autocomplete="off" spellcheck="false">
       </div>
@@ -10459,7 +10473,7 @@ document.querySelectorAll('[data-cr-sort]').forEach((b) => b.addEventListener('c
 
 // ---------- Encounters: wild locations, the game clock and the season (src/dex.js, data/dex.json) ----------
 const DEX_KEY = 'pokemmo-breeding-dex';
-const dx = { species: '', season: null, hunt: 'horde', region: '', period: null, q: '', mode: 'mon', place: null, h100: false, floor: '', floors: false, f: {} };
+const dx = { species: '', season: null, hunt: 'horde', region: '', period: null, q: '', mode: 'mon', place: null, h100: false, floor: '', floors: false, f: {}, sort: '' };
 const dxOpen = new Set();   // Pokémon-table rows opened floor by floor ("place|kind|flag")
 let dxAll = false;   // the whole hunt list, not the first DX_FIRST cards
 const DX_FIRST = 30;
@@ -10568,7 +10582,7 @@ function renderDexPlace() {
   const head = dxHead([['Pokémon', 'dx-mon-col'], ['Type', 'dx-kind'], ['Levels']], live);
   const body = rows.map((r) => {
     const s = BY_DEX.get(r.num), name = s ? s.n : `#${r.num}`;
-    return `<tr><td class="dx-mon-col"><span class="dx-mon-cell"><button class="dx-mon-btn" type="button" data-dx-mon="${esc(name)}">${sprite(name, 1)}<span>${esc(name)}<span class="dx-reg-sm">${esc(r.kind)}${dxHordeTag(r)}</span></span></button>${s ? `<button class="dx-add" type="button" data-dx-box="${esc(name)}" title="Add a ${esc(name)} you caught to My box" aria-label="Add a ${esc(name)} to My box">${DX_PLUS}</button>` : ''}</span></td><td class="dx-kind">${esc(r.kind)}${dxHordeTag(r)}</td><td class="dx-lv">${dxLv(r)}</td>${dxCells(r, live)}</tr>`;
+    return `<tr><td class="dx-mon-col"><span class="dx-mon-cell"><button class="dx-mon-btn" type="button" data-dx-mon="${esc(name)}">${sprite(name, 1)}<span><span class="dx-nm">${esc(name)}${dxTier(r.num)}</span><span class="dx-reg-sm">${esc(r.kind)}${dxHordeTag(r)}</span></span></button>${s ? `<button class="dx-add" type="button" data-dx-box="${esc(name)}" title="Add a ${esc(name)} you caught to My box" aria-label="Add a ${esc(name)} to My box">${DX_PLUS}</button>` : ''}</span></td><td class="dx-kind">${esc(r.kind)}${dxHordeTag(r)}</td><td class="dx-lv">${dxLv(r)}</td>${dxCells(r, live)}</tr>`;
   }).join('');
   dxHTML('dx-out', `${Dex.ROTATING[p.area] ? dxRotNote(p.area) : ''}<div class="dx-wrap"><table class="dx-tbl dx-tbl-place"><caption class="sr-only">Pokémon at ${esc(p.area)} in ${Dex.SEASONS[season]}</caption><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`);
 }
@@ -10583,7 +10597,7 @@ function renderDexMon() {
   }
   const rate = CATCH_DATA.rate && CATCH_DATA.rate[s.i - 1];
   dxHTML('dx-info', `<span class="dx-num">No. ${String(s.i).padStart(3, '0')}</span><b>${esc(s.n)}</b>`
-    + `<span class="dx-types">${s.t.map((t) => `<span class="dx-type">${esc(t)}</span>`).join('')}</span>`
+    + `<span class="dx-types">${s.t.map((t) => `<span class="dx-type">${esc(t)}</span>`).join('')}</span>${dxTier(s.i, true)}`
     + `<button class="linkbtn" type="button" id="dx-to-catch">Catch rate${rate ? ` (${rate})` : ''}</button>`
     + `<button class="linkbtn" type="button" data-dx-box="${esc(s.n)}" title="Start a spot in My box for a ${esc(s.n)} you caught">+ Add to box</button>`);
   const rows = Dex.locations(DEX_DATA, s.i, season, dx.h100);
@@ -10603,7 +10617,7 @@ function renderDexMon() {
   const body = rows.map((r) => {
     const tag = dxHordeTag(r), key = `${r.place}|${r.kind}|${r.flag}`, open = dx.floors || dxOpen.has(key);
     const n = r.floors ? DEX_DATA.places[r.place][2].length : 0;
-    const btn = r.floors ? `<button class="dx-fl-btn" type="button" data-dx-open="${esc(key)}" aria-expanded="${open}" title="${open ? 'Hide' : 'Show'} each floor or part">${r.floors.length}<span class="dx-fl-of"> of ${n}</span> ${/F$/.test(r.floors[0].part) ? 'floors' : 'parts'}</button>` : '';
+    const btn = r.floors ? `<button class="dx-fl-btn" type="button" data-dx-open="${esc(key)}" aria-expanded="${open}" title="${open ? 'Hide' : 'Show'} each floor or part">${r.floors.length}<span class="dx-fl-of"> of ${n}</span> ${/F$/.test(r.floors[0].part) ? 'floor' : 'part'}<span class="${r.floors.length === 1 ? 'dx-fl-s1' : ''}">s</span></button>` : '';
     let h = `<tr${open && r.floors ? ' class="dx-has-fl"' : ''}><td class="dx-kind">${esc(r.kind)}${tag}</td><td class="dx-reg">${esc(r.region)}</td><td class="dx-area"><button class="dx-place-btn" type="button" data-dx-place="${r.place}" title="Everything at ${esc(r.area)}">${esc(r.area)}</button>${btn}<span class="dx-reg-sm">${esc(r.region)} · ${esc(r.kind)}${tag}</span></td><td class="dx-lv">${dxLv(r)}</td>${dxCells(r, live)}</tr>`;
     if (open && r.floors) h += r.floors.map((f) => `<tr class="dx-fl"><td class="dx-kind"></td><td class="dx-reg"></td><td class="dx-area"><button class="dx-place-btn" type="button" data-dx-place="${r.place}" data-dx-floor="${esc(f.part)}" title="Everything at ${esc(r.area)} ${esc(f.part)}">${esc(f.part === 'main' ? 'Main area' : f.part)}</button></td><td class="dx-lv">${dxLv(f)}</td>${dxCells(f, live)}</tr>`).join('');
     return h;
@@ -10652,6 +10666,12 @@ document.addEventListener('click', (e) => {
 }, true);
 
 const DX_EV = ['HP', 'Atk', 'Def', 'SpA', 'SpD', 'Spe'];
+// Shiny Wars 2026 tier (data/shiny-wars-2026.json): "T3" by a name, "Tier 3 · 30 pts" in a Pokémon's head
+function dxTier(num, long = false) {
+  const t = Dex.tier(DEX_DATA, num); if (t == null) return '';
+  const pts = Dex.tierPoints(DEX_DATA, t);
+  return `<span class="dx-tier dx-t${t}" title="Shiny Wars 2026: tier ${t}, ${pts} points for a shiny">${long ? `Shiny Wars tier ${t} · ${pts} pts` : `T${t}`}</span>`;
+}
 // "2 Spe" for the EVs a Pokémon gives, plus the ability or item a filter asked for
 function dxEvText(num) { return Dex.evs(DEX_DATA, num).map((v, i) => (v ? `${v} ${DX_EV[i]}` : '')).filter(Boolean).join(', '); }
 function dxCardTags(s, num) {
@@ -10697,17 +10717,24 @@ function renderDxHunt() {
     if (f.item && !Dex.items(DEX_DATA, x.num).includes(f.item)) return false;
     return ev < 0 || Dex.evs(DEX_DATA, x.num)[ev] > 0;
   });
-  // EV training: the most EVs first, a horde of 5 before the rest
-  if (ev >= 0) list.sort((a, b) => Dex.evs(DEX_DATA, b.num)[ev] - Dex.evs(DEX_DATA, a.num)[ev] || (b.rows[0].flag === 2) - (a.rows[0].flag === 2) || a.num - b.num);
+  // EV training: the most EVs first, a horde of 5 before the rest. Sort by tier: tier 0 first, untiered last
+  // (then by EVs when that filter is on); by chance: the best spot at this time of day first.
+  const tierOf = (x) => { const t = Dex.tier(DEX_DATA, x.num); return t == null ? 99 : t; };
+  const best = (x) => Dex.cellHigh(x.rows[0].cells[period]);
+  const evOf = (x) => (ev >= 0 ? Dex.evs(DEX_DATA, x.num)[ev] : 0);
+  if (dx.sort === 'tier') list.sort((a, b) => tierOf(a) - tierOf(b) || evOf(b) - evOf(a) || best(b) - best(a) || a.num - b.num);
+  else if (dx.sort === 'chance') list.sort((a, b) => best(b) - best(a) || evOf(b) - evOf(a) || a.num - b.num);
+  else if (ev >= 0) list.sort((a, b) => evOf(b) - evOf(a) || (b.rows[0].flag === 2) - (a.rows[0].flag === 2) || a.num - b.num);
+  $('dx-sort').value = dx.sort;
   const what = dx.hunt === 'horde' || +f.size ? 'in hordes' : 'in the wild';
-  $('dx-hunt-note').textContent = `${list.length} Pokémon ${what} in ${season.name}${period === now.period ? ' right now' : ` at ${Dex.PERIODS[period].toLowerCase()}`}${dx.region ? `, in ${dx.region}` : ''}${on ? `, with ${on === 1 ? 'your filter' : `your ${on} filters`}` : ''}. ${ev >= 0 ? `Most ${DX_EV[ev]} EVs first.` : 'Best chance first under each.'}`;
+  $('dx-hunt-note').textContent = `${list.length} Pokémon ${what} in ${season.name}${period === now.period ? ' right now' : ` at ${Dex.PERIODS[period].toLowerCase()}`}${dx.region ? `, in ${dx.region}` : ''}${on ? `, with ${on === 1 ? 'your filter' : `your ${on} filters`}` : ''}. ${dx.sort === 'tier' ? 'Highest Shiny Wars tier first.' : dx.sort === 'chance' ? 'Best chance first.' : ev >= 0 ? `Most ${DX_EV[ev]} EVs first.` : 'Best chance first under each.'}`;
   const cut = !dxAll && list.length > DX_FIRST + 6;
   dxHTML('dx-hunt', (cut ? list.slice(0, DX_FIRST) : list).map((x) => {
     const s = BY_DEX.get(x.num); if (!s) return '';
     const shown = q ? x.rows.filter((r) => r.area.toLowerCase().includes(q)).concat(x.rows.filter((r) => !r.area.toLowerCase().includes(q))) : x.rows;
-    const top = shown.slice(0, 2).map((r) => `<span class="dx-spot">${dxHordeTag(r)}${esc(r.area)}<span class="dx-spot-sub">${esc(r.region)} · ${esc(r.kind)} · Lv ${r.min === r.max ? r.min : `${r.min}-${r.max}`} · ${esc(Dex.cellText(r.cells[period]))}</span></span>`).join('');
+    const top = shown.slice(0, 2).map((r) => `<span class="dx-spot">${dxHordeTag(r)}${esc(r.area)}<span class="dx-spot-sub">${esc(r.region)} · ${esc(r.kind)} · <span class="dx-nw">Lv ${r.min === r.max ? r.min : `${r.min}-${r.max}`}</span> · <span class="dx-nw">${esc(Dex.cellText(r.cells[period]))}</span></span></span>`).join('');
     const more = x.rows.length > 2 ? `<span class="dx-more">+${x.rows.length - 2} more</span>` : '';
-    return `<button class="dx-card" type="button" data-dx-mon="${esc(s.n)}">${sprite(s.n, 1, '', true)}<span class="dx-card-body"><b>${esc(s.n)}</b>${top}${more}${dxCardTags(s, x.num)}</span></button>`;
+    return `<button class="dx-card" type="button" data-dx-mon="${esc(s.n)}">${sprite(s.n, 1, '', true)}<span class="dx-card-body"><span class="dx-card-name"><b>${esc(s.n)}</b>${dxTier(x.num)}</span>${top}${more}${dxCardTags(s, x.num)}</span></button>`;
   }).join('') + (cut ? `<button class="btn dx-all" type="button" id="dx-all">Show all ${list.length}</button>` : '') || '<p class="muted">Nothing matches.</p>');
 }
 
@@ -10756,6 +10783,7 @@ $('dx-filters').addEventListener('change', (e) => {
   const k = e.target.dataset.dxF; if (!k) return;
   dx.f[k] = e.target.value; dxAll = false; dxSave(); renderDxHunt();
 });
+$('dx-sort').addEventListener('change', (e) => { dx.sort = e.target.value; dxAll = false; dxSave(); renderDxHunt(); });
 $('dx-f-clear').addEventListener('click', () => { dx.f = { ...DX_F }; dxSave(); renderDxHunt(); });
 $('dx-h100').addEventListener('change', (e) => { dx.h100 = e.target.checked; dxSave(); renderDex(); renderDxHunt(); });
 $('dx-region').addEventListener('change', (e) => { dx.region = e.target.value; dxSave(); renderDxHunt(); });
@@ -10772,8 +10800,8 @@ connectBoxCloud();
 // second press, ×, Esc, a press anywhere else, a scroll that takes the button away, or a change of tab.
 const HELP = {
   dxnow: ['The game clock', '<p>PokeMMO\'s clock runs four times faster than real time and is the same for everyone: a game day lasts 6 real hours and starts again at midnight, 6 AM, noon and 6 PM UTC.</p><ul><li><b>Morning</b> 4:00 to 10:59 game time (1 h 45 real)</li><li><b>Day</b> 11:00 to 20:59 (2 h 30 real)</li><li><b>Night</b> 21:00 to 3:59 (1 h 45 real)</li></ul><p>The season changes every real month: Spring in January, May and September, Summer in February, June and October, Autumn in March, July and November, Winter in April, August and December. The page counts the month in UTC; the exact moment it turns over in the game isn\'t confirmed.</p>'],
-  dxwild: ['Wild encounters', '<p>Where a Pokémon lives in the wild, the way the game\'s Pokédex shows it under Wild Locations: the kind of encounter, the area, the levels and the chance in the morning, day and night, for each season.</p><p>An area with floors or parts (Mt. Moon, Mt. Coronet) is one row, so a chance like <b>0–10%</b> means it is 10% in some parts and missing from others. The game\'s horde icons (three or five Pokémon in a cluster) mark hordes of 3 and 5. <b>Lure</b> and <b>Special</b> are what the game shows for those encounters.</p><p>The column for the time of day it is now is lit up while you look at the current season.</p><p><b>By place</b> turns it round: pick a route, cave or any other area (or press an area name in the table) to see every Pokémon you can meet there. <b>Horde chances out of 100%</b> shows a horde\'s chance among the hordes only: the game counts it out of every encounter there, where a spot\'s hordes add up to 5%.</p><p>Altering Cave changes its Pokémon every game day at random, so the page says when it next changes instead of listing them.</p><p>Caves and other areas with floors or parts are one row, like the game. Press <b>2 of 3 floors</b> on a row (or tick <b>Show each floor</b>) to see each floor\'s own levels and chances, and in By place pick a floor to see just what lives there.</p><p>Caught one? <b>+ Add to box</b> (or the <b>+</b> next to a Pokémon in By place) starts a spot for it in My box, so you only fill in its IVs and nature.</p>'],
-  dxhunt: ['Out to shiny hunt', '<p>Every Pokémon you can meet in the current season, at the time of day you pick (now by default). Shiny chances are the same for every wild Pokémon, so hunters use <b>hordes</b>: Sweet Scent brings five (or three) at once, five shiny rolls per encounter.</p><p>Each card shows its two best spots, hordes of five first. Tap a card to see all its locations above. Shinies from hordes and the wild are the usual way; legendaries and gifts aren\'t here.</p><p>Each card also says which EVs it gives. <b>More filters</b> narrows the list down: by how you meet it, horde size, EVs, egg group, ability or held item.</p>'],
+  dxwild: ['Wild encounters', '<p>Where a Pokémon lives in the wild, the way the game\'s Pokédex shows it under Wild Locations: the kind of encounter, the area, the levels and the chance in the morning, day and night, for each season.</p><p>An area with floors or parts (Mt. Moon, Mt. Coronet) is one row, so a chance like <b>0–10%</b> means it is 10% in some parts and missing from others. The game\'s horde icons (three or five Pokémon in a cluster) mark hordes of 3 and 5. <b>Lure</b> and <b>Special</b> are what the game shows for those encounters.</p><p>The column for the time of day it is now is lit up while you look at the current season.</p><p><b>By place</b> turns it round: pick a route, cave or any other area (or press an area name in the table) to see every Pokémon you can meet there. <b>Horde chances out of 100%</b> shows a horde\'s chance among the hordes only: the game counts it out of every encounter there, where a spot\'s hordes add up to 5%.</p><p>Altering Cave changes its Pokémon every game day at random, so the page says when it next changes instead of listing them.</p><p>Caves and other areas with floors or parts are one row, like the game. Press <b>2 of 3 floors</b> on a row (or tick <b>Show each floor</b>) to see each floor\'s own levels and chances, and in By place pick a floor to see just what lives there.</p><p>The coloured tag by a name is its Shiny Wars 2026 tier, from the event\'s tier chart: T0 is worth 50 points a shiny, T1 45, T2 40, T3 30, T4 15, T5 10, T6 5 and T7 3.</p><p>Caught one? <b>+ Add to box</b> (or the <b>+</b> next to a Pokémon in By place) starts a spot for it in My box, so you only fill in its IVs and nature.</p>'],
+  dxhunt: ['Out to shiny hunt', '<p>Every Pokémon you can meet in the current season, at the time of day you pick (now by default). Shiny chances are the same for every wild Pokémon, so hunters use <b>hordes</b>: Sweet Scent brings five (or three) at once, five shiny rolls per encounter.</p><p>Each card shows its two best spots, hordes of five first. Tap a card to see all its locations above. Shinies from hordes and the wild are the usual way; legendaries and gifts aren\'t here.</p><p>The coloured tag by a name is its <b>Shiny Wars 2026 tier</b> (T0 is worth 50 points a shiny, T7 3 points; every Pokémon of a line shares its tier, legendaries have none). <b>Sort by</b> Shiny Wars tier puts the best-scoring ones first.</p><p>Each card also says which EVs it gives. <b>More filters</b> narrows the list down: by how you meet it, horde size, EVs, egg group, ability or held item.</p>'],
   dxfilters: ['More filters', '<p>Narrow the list down to what you are out for. Every filter works on the season and time of day picked above.</p><ul><li><b>How you meet it:</b> grass, caves, surfing, fishing (any rod, or one rod), Headbutt, Rock Smash, Honey Trees and so on.</li><li><b>Horde size:</b> only hordes of 3 or only hordes of 5, the best for EV training and shiny hunting.</li><li><b>Gives EVs in:</b> only Pokémon that give EVs in that stat, the most first.</li><li><b>Egg group:</b> a parent for breeding you can catch.</li><li><b>Ability:</b> such as Synchronize for a nature lead, or Pickup. A hidden ability is marked.</li><li><b>Held item:</b> what it can hold in the wild (use Thief or Covet, or Frisk to check).</li></ul><p>EVs and held items are the game\'s own data, from PokeMMO Hub.</p>'],
   builds: ['Saved builds', '<p>A saved build keeps a whole setup (the goal, your Pokémon, prices and options) under a name, so you can work on several and come back to each one.</p><p>They are saved in this browser. <b>Share or import build codes</b> turns a setup into a code or link to paste in Discord, for a friend or for your other devices.</p>'],
   presets: ['Start from a build', '<p>Goals other players breed, ready to use. <b>Common builds</b> are for catching, farming and trainer re-runs; <b>Competitive sets</b> are PvP sets from the PokeMMO StratDex.</p><p>Pick a card to see it, then <b>Use this build</b> fills in the goal below. Your Pokémon stay as they are, and Undo puts the old goal back.</p>'],

@@ -269,7 +269,9 @@ breeds: which parents to pair, what each one holds, which gender to pay for, and
   **More filters** under Out to shiny hunt narrow the list by how you meet it (grass, caves, surfing, any rod or one
   rod, Headbutt, Rock Smash, Honey Trees…), horde size (only 3s or only 5s), the EVs it gives (most first, for EV
   training), egg group, ability (Synchronize leads; hidden ones marked) or what it can hold in the wild. Every card
-  shows its EV yield. **+ Add to box** (or the + by a Pokémon in By place) starts a My box spot for one you caught.
+  shows its EV yield. Every Pokémon carries its **Shiny Wars 2026 tier** (T0 50 points a shiny … T7 3 points, from
+  the event's tier chart; a whole evolution line shares one, legendaries are untiered), and the hunt list can **sort
+  by tier**, best first, or by best chance. **+ Add to box** (or the + by a Pokémon in By place) starts a My box spot for one you caught.
 - **Where to catch it.** A Pokémon the plan buys on the GTL, and a Build center card that is short of parents, link
   to "Where to catch …" on the Encounters tab (its own species, or the first of its line you can meet in the wild).
 - **Works anywhere.** Phone-friendly, light and dark themes, and it can be added to your home screen like
@@ -351,7 +353,8 @@ Every push to `main` builds the site and publishes it to GitHub Pages
 | `data/catch.json` | PokeMMO's catch rates (from the wiki), weights, alpha catch rates and which lines have alphas. See [Catch rate](#catch-rate). |
 | `test/catch.test.js` | Checks for the catch maths (`node test/catch.test.js`). |
 | `src/dex.js` | The Encounters tab's game clock, season and wild location lookups. Also runs in Node. |
-| `data/dex.json` | Wild locations by dex number, plus each wild Pokémon's EV yield and held items (`info`), made by `python3 src/extract-dex.py <monster.json>` from [PokeMMO Hub](https://github.com/PokeMMO-Tools/pokemmo-hub)'s `src/data/pokemmo/monster.json`, folded into one row per area like the game's Pokédex. |
+| `data/dex.json` | Wild locations by dex number, plus each wild Pokémon's EV yield and held items (`info`) and every Pokémon's Shiny Wars tier (`tiers`), made by `python3 src/extract-dex.py <monster.json> data/shiny-wars-2026.json` from [PokeMMO Hub](https://github.com/PokeMMO-Tools/pokemmo-hub)'s `src/data/pokemmo/monster.json`, folded into one row per area like the game's Pokédex. |
+| `data/shiny-wars-2026.json` | The PokeMMO Shiny Wars 2026 tier chart as the forum post lists it (one Pokémon per line, tiers 0-7, points per tier). `src/extract-dex.py` spreads each tier over the whole evolution line into `data/dex.json`. Update it when a new Shiny Wars posts its chart. |
 | `data/horde-icons.png` | PokeMMO's own horde icons (3 and 5 Pokémon in a cluster) for the Encounters tab, cut from the client's `data/sprites/atlas/main.png` (`horde_3x` and `horde_5x` in `main.atlas`); `src/items.py` turns them into `#horde-3` and `#horde-5` symbols. |
 | `test/dex.test.js` | Checks for the clock, the seasons and that Clefairy's rows match the game (`node test/dex.test.js`). |
 | `docs/screenshot.png`, `docs/screens/` | The screenshots in this README (taken from a local build in the dark theme). |
@@ -524,7 +527,7 @@ this site under the SIL Open Font License. Gender selection, brace and incense p
 from players' posts on the PokeMMO forums (2023-2026); the other
 prices are estimates you can edit. The rules were checked against PokeMMO sources in November 2026.
 Wild locations, EV yields and held items on the Encounters tab come from [PokeMMO Hub](https://github.com/PokeMMO-Tools/pokemmo-hub)'s copy of the
-PokeMMO client data (December 2026); the clock and season rules from [PikaMMO](https://www.pikammo.fr/Pokemmo/en/tools/heure).
+PokeMMO client data (December 2026); the Shiny Wars tiers from the [PokeMMO Shiny Wars 2026](https://forums.pokemmo.com/index.php?/topic/198507-pokemmo-shiny-wars-2026/) post; the clock and season rules from [PikaMMO](https://www.pikammo.fr/Pokemmo/en/tools/heure).
 
 Pokémon and its sprites are © Nintendo, Game Freak and The Pokémon Company. This is an unofficial fan
 tool, not affiliated with PokeMMO.
