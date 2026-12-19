@@ -75,6 +75,8 @@ gen5_shiny = 'data:image/webp;base64,' + base64.b64encode(read('data/gen5-shiny-
 page = (page.replace('/*PLANNER*/', read('src/planner.js'))
             .replace('/*BUILDS*/', read('src/builds.js'))
             .replace('/*CATCH*/', read('src/catch.js'))  # catch odds and the ball rules (Catch rate tab)
+            .replace('/*DEX*/', read('src/dex.js'))  # game clock, season and wild locations (Pokédex tab)
+            .replace('/*DEX_DATA*/{ regions: [], kinds: [], places: [], mons: {} }', read('data/dex.json'))  # wild locations (src/extract-dex.py)
             .replace('/*SHOP*/', read('src/shop.js'))  # GTL shopping list under the box (My box)
             .replace("/*CATCH_DATA*/{ rate: [], weight: [], alphaRate: { default: 10 }, alphas: { swarm: [], event: [], limited: [] } }", read('data/catch.json'))  # PokeMMO catch rates (wiki), weights, alpha lists
             .replace('/*SPECIES*/[]', read('data/species.json'))
@@ -84,7 +86,7 @@ page = (page.replace('/*PLANNER*/', read('src/planner.js'))
             .replace("/*EVENTS*/{ event: { on: false }, raids: [], sets: [] }", read('data/events.json'))  # seasonal event builds
             .replace('/*MOVE_TYPES*/{}', read('data/move-types.json'))  # move -> type, for the move tags
             .replace('/*ITEM_ICON_NAMES*/[]', read('data/item-icons.json'))  # cell order of the item icon sheet
-            .replace('/*SPRITE_CENTERS*/{ sheet: [], unknown: [], costume: [] }', read('data/sprite-centers.json').strip())  # icon centring (src/build-sprite-centers.py)
+            .replace('/*SPRITE_CENTERS*/{ sheet: [], gen5: [], unknown: [], costume: [] }', read('data/sprite-centers.json').strip())  # icon centring (src/build-sprite-centers.py); must match page.html's placeholder exactly
             .replace('/*SHEET*/', sheet)
             .replace('/*SHINY_ICONS*/', shiny_sheet)  # shiny box icons (src/build-shiny-sprites.py)
             .replace('/*GEN5_ICONS*/', gen5_sheet)
@@ -95,6 +97,8 @@ page = (page.replace('/*PLANNER*/', read('src/planner.js'))
             .replace('/*COSTUME_ICONS*/', png('data/costume-icons.png'))
             .replace('/*COSTUME_READER*/', png('data/costume-reader.png'))
             .replace('/*SITE_URL*/', site_address()))  # share links made away from the site (claude.ai) point here
+
+assert '/*SPRITE_CENTERS*/{' not in page, 'build.py: SPRITE_CENTERS placeholder not replaced (page.html placeholder changed?)'
 
 # The Artifact host wraps the page in its own <html>/<head>, so it gets the fragment as-is.
 write('build/artifact.html', page)
